@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import layout from '../layout/index.vue'
+import gameRoutes from './routes'
 
 const routes = [
     {
@@ -11,14 +12,15 @@ const routes = [
         component: () => import('../pages/index.vue')
     },
     {
-        path: '/main',
+        path: '/game',
         component: layout,
         children: [
             {
                 path: '/main',
                 name: 'Main',
                 component: () => import('../pages/main.vue')
-            }
+            },
+            ...gameRoutes,
         ]
     },
 ]
