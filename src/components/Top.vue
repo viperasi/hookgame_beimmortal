@@ -10,6 +10,10 @@ const infoStore = useInfoStore();
 
 const menu = ref(false);
 
+function logout() {
+  router.push("/");
+}
+
 watch(route.meta.title, (newVal) => {});
 </script>
 
@@ -54,7 +58,7 @@ watch(route.meta.title, (newVal) => {});
         <v-card-actions>
           <v-spacer></v-spacer>
           <v-btn variant="text" @click="menu = false"> 修改名称 </v-btn>
-          <v-btn color="primary" variant="text" @click="menu = false">
+          <v-btn color="primary" variant="text" @click="logout">
             切换角色
           </v-btn>
         </v-card-actions>
