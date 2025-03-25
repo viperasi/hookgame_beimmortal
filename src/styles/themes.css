@@ -1,0 +1,47 @@
+/* 主题样式 */
+
+/* 深色主题 - 默认 */
+:root,
+.dark-theme {
+  --bg-primary: #1a1a2e;
+  --bg-secondary: #262838;
+  --bg-tertiary: #30304d;
+  --text-primary: #ffffff;
+  --text-secondary: #b8b8c0;
+  --text-tertiary: #6e6e80;
+  --accent-primary: #c9973f;
+  --accent-secondary: #bd6928;
+  --accent-tertiary: #a33b1c;
+  --border-color: #3c3c54;
+  --error-color: #e53e3e;
+  --success-color: #38a169;
+  --warning-color: #dd6b20;
+  --info-color: #3182ce;
+}
+
+/* 浅色主题 */
+.light-theme {
+  --bg-primary: #f5f5f7;
+  --bg-secondary: #e5e5e9;
+  --bg-tertiary: #d5d5d9;
+  --text-primary: #111111;
+  --text-secondary: #444444;
+  --text-tertiary: #767676;
+  --accent-primary: #d9861d;
+  --accent-secondary: #c25c13;
+  --accent-tertiary: #a33b1c;
+  --border-color: #c0c0c4;
+  --error-color: #e53e3e;
+  --success-color: #38a169;
+  --warning-color: #dd6b20;
+  --info-color: #3182ce;
+}
+
+/* 应用主题样式到元素 */
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* 其他主题相关样式可以根据需要添加 */ 

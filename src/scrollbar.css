@@ -1,0 +1,31 @@
+/* 自定义滚动条样式 */
+
+/* 滚动条整体样式 */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+/* 滚动条滑块 */
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 43, 0.5);
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+/* 滑块悬停样式 */
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(180, 119, 57, 0.7);
+}
+
+/* 滚动条轨道 */
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(30, 30, 35, 0.3);
+  border-radius: 10px;
+}
+
+/* Firefox滚动条 */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 43, 0.5) rgba(30, 30, 35, 0.3);
+} 
