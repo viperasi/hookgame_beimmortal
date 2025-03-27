@@ -174,7 +174,7 @@ export const GameInterface: React.FC = () => {
       <div className="flex items-center">
         {item.icon && <span className="mr-2">{item.icon}</span>}
         <span>{item.name}</span>
-        {isActive && <span className="ml-auto">79/99</span>}
+        {/* {isActive && <span className="ml-auto">79/99</span>} */}
       </div>
     </li>
   );
