@@ -2,7 +2,7 @@ const gameRoutes = [
     {
         path: '/shop',
         name: 'Shop',
-        component: () => import('../pages/test.vue'),
+        component: () => import('../pages/shop.vue'),
         meta: {
             title: '商店',
             icon: 'mdi-folder'

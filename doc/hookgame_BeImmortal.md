@@ -1,0 +1,37 @@
+TAG:: [[策划]] [[游戏策划]]
+DATE:: [[2023-12-24]]
+
+- 概述
+	- 修仙的挂机游戏, 在弱肉强食的修仙世界努力的修炼并成为一界霸主
+	- 主角是一个拥有永生之骨的转生人, 因为永生之骨的原因, 不会真正死亡还是会在一定时间内恢复肉身, 恢复时间根据修为而定, 修为越高恢复时间越长
+	- 构建一个完整的修仙世界
+	- 构建各个门派
+	- 构建修炼秘籍
+	- 构建各种随机/半随机事件
+	- 构建各种道具/装备
+	- 构建神器
+	- 构建道具/装备/神器锻造的方式
+	- 构建道具/装备/神器的词缀
+- 设计目录
+	- [[BeImmortal_世界观设计]]
+	- [[BeImmortal_角色设计]]
+	- [[BeImmortal_主线剧情]]
+	- [[BeImmortal_任务设计]]
+	- [[BeImmortal_随机事件]]
+- 数据表
+	- TODO [[BeImmortal_门派数据表]](属性, 职位数, 功法数, 人数,建筑数)
+	- TODO [[BeImmortal_建筑等级属性表]]
+	- TODO [[BeImmortal_弟子品级等级属性表]]
+	- TODO [[BeImmortal_环境动植物表]]
+	- TODO [[BeImmortal_遗迹属性表]]
+	- TODO [[BeImmortal_动物属性表]]
+	- TODO [[BeImmortal_植物属性表]]
+	- TODO [[BeImmortal_等级,经验,生命,攻击,防御对照表]]
+	- TODO [[BeImmortal_角色属性表]]
+	- TODO [[BeImmortal_生成世界数据表]]
+	- TODO [[BeImmortal_道具表]]
+	- TODO [[BeImmortal_功法表]]
+	- TODO [[BeImmortal_世界基础属性表]]
+	-
+-
+-
