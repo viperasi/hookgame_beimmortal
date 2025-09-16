@@ -1,14 +1,13 @@
 import React, { useState } from 'react'
 import { useGameStore } from '../store/gameStore'
 import { Equipment, EquipmentType, EquipmentRarity, EquipmentSlot, rarityColors } from '../types/equipment'
-import { FiveElements, elementColors } from '../types/elements'
+import { elementColors } from '../types/elements'
 
 export const EquipmentInterface: React.FC = () => {
   const { 
     player, 
     inventory, 
     getEquipmentById, 
-    getInventoryItem,
     getEquippedItems,
     equipItem,
     unequipItem,
@@ -309,4 +308,4 @@ export const EquipmentInterface: React.FC = () => {
       )}
     </section>
   )
-} 
+}

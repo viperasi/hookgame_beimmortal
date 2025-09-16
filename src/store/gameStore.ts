@@ -2,9 +2,45 @@ import { create } from 'zustand'
 import { Sect, SECTS } from '../types/sect'
 import { Technique, BASIC_TECHNIQUES } from '../types/technique'
 import { FiveElements } from '../types/elements'
-import { Equipment, EquipmentSlot, BASIC_EQUIPMENTS, EquipmentAffix, EquipmentRarity } from '../types/equipment'
+import { Equipment, EquipmentSlot, BASIC_EQUIPMENTS } from '../types/equipment'
 import { Quest, generateRandomQuest } from '../types/quest'
 import { loadGame as loadSavedGame } from '../services/saveGameService'
+import { 
+  WarehouseState, 
+  WarehouseFilter, 
+  WarehouseItemDetail, 
+  WarehouseCategory,
+  WarehouseSortType,
+  WarehouseSortOrder,
+  DEFAULT_WAREHOUSE_STATE,
+  WAREHOUSE_EXPANSIONS
+} from '../types/warehouse'
+import {
+  BodyCultivationState,
+  BodyCultivationRealm,
+  BodyAttributes,
+  BodyTechnique,
+  DEFAULT_BODY_CULTIVATION_STATE
+} from '../types/bodyCultivation'
+import {
+  PlayerAchievement,
+  AchievementState,
+  BODY_CULTIVATION_ACHIEVEMENTS,
+  DEFAULT_ACHIEVEMENT_STATE
+} from '../types/achievement'
+import {
+  InternalEnergyState,
+  InternalTechnique
+} from '../types/internalEnergy'
+import {
+  LifeState,
+  LifeSkill,
+
+  HealingItem,
+  DEFAULT_LIFE_STATE,
+  BASIC_LIFE_SKILLS,
+  BASIC_HEALING_ITEMS
+} from '../types/life'
 
 interface Player {
   name: string
@@ -27,9 +63,19 @@ interface Player {
     [EquipmentSlot.Accessory1]: string | null
     [EquipmentSlot.Accessory2]: string | null
   }
+  // 体修相关属性
+  bodyCultivation: BodyCultivationState
+  // 内力相关属性
+  internalEnergy: InternalEnergyState
+  // 生命系统相关属性
+  life: LifeState
+  // 成就相关属性
+  achievements: AchievementState
+  titles: string[] // 已获得的称号列表
+  currentTitle: string | null // 当前使用的称号
 }
 
-interface InventoryItem {
+export interface InventoryItem {
   id: string
   type: 'equipment' | 'consumable' | 'material'
   itemId: string
@@ -44,14 +90,41 @@ export interface GameState {
     spiritStones: number
     herbs: number
     artifacts: number
+    // 体修专用资源
+    bodyMedicines: number // 体修丹药
+    strengthOres: number // 力量矿石
+    constitutionHerbs: number // 体质草药
+    agilityElixirs: number // 敏捷灵液
+    enduranceStones: number // 耐力宝石
+    bodyTempering: number // 炼体材料
+    // 内力专用资源
+    internalElixirs: number // 内力丹药
+    meridianStones: number // 经脉宝石
+    energyCrystals: number // 能量水晶
+    cultivationManuals: number // 修炼手册
+    // 生命系统专用资源
+    healingHerbs: number // 治疗草药
+    lifeEssence: number // 生命精华
   }
   inventory: InventoryItem[]
+  warehouse: WarehouseState
+  warehouseItems: InventoryItem[]
   sects: Sect[]
   availableTechniques: Technique[] // 所有可获得的功法
   availableEquipments: Equipment[] // 所有可获得的装备
   availableQuests: Quest[] // 可接取的任务
   activeQuests: Quest[] // 正在进行的任务
   completedQuests: Quest[] // 已完成的任务
+  // 体修相关状态
+  availableBodyTechniques: BodyTechnique[] // 所有可获得的体修功法
+  isAutoBodyCultivating: boolean // 是否自动体修
+  // 内力相关状态
+  availableInternalTechniques: InternalTechnique[] // 所有可获得的内功
+  isAutoInternalCultivating: boolean // 是否自动内力修炼
+  // 生命系统相关状态
+  availableLifeSkills: LifeSkill[] // 所有可获得的生命技能
+  availableHealingItems: HealingItem[] // 所有可获得的治疗物品
+  isAutoLifeRecovering: boolean // 是否自动生命恢复
   // Actions
   startAutoCultivation: () => void
   stopAutoCultivation: () => void
@@ -84,6 +157,16 @@ export interface GameState {
     cultivationBoost: number
   }
   repairEquipment: (inventoryItemId: string) => void
+  // 仓库相关操作
+  getWarehouseItems: () => WarehouseItemDetail[]
+  getFilteredWarehouseItems: () => WarehouseItemDetail[]
+  storeItemToWarehouse: (inventoryItemId: string, quantity?: number) => boolean
+  retrieveItemFromWarehouse: (warehouseItemId: string, quantity?: number) => boolean
+  updateWarehouseFilter: (filter: Partial<WarehouseFilter>) => void
+  expandWarehouse: () => boolean
+  getWarehouseCapacity: () => { used: number, total: number }
+  selectWarehouseItem: (item: WarehouseItemDetail | null) => void
+  sortWarehouseItems: () => void
   // 任务相关操作
   refreshQuests: () => void
   acceptQuest: (questId: string) => void
@@ -93,6 +176,56 @@ export interface GameState {
   // 存档相关操作
   loadSavedGame: (saveId: string) => void
   resetGame: () => void
+  addTestItems: () => void
+  // 体修相关操作
+  startAutoBodyCultivation: () => void
+  stopAutoBodyCultivation: () => void
+  bodyCultivate: () => void
+  trainBodyAttribute: (attribute: keyof BodyAttributes) => void
+  learnBodyTechnique: (techniqueId: string) => void
+  activateBodyTechnique: (techniqueId: string) => void
+  deactivateBodyTechnique: (techniqueId: string) => void
+  practiceBodyTechnique: (techniqueId: string) => void
+  attemptBodyBreakthrough: () => boolean
+  getBodyTechniqueById: (techniqueId: string) => BodyTechnique | undefined
+  getPlayerBodyTechniques: () => BodyTechnique[]
+  getActiveBodyTechniques: () => BodyTechnique[]
+  getBodyAttributeBonus: () => BodyAttributes
+  // 内力相关操作
+  startAutoInternalCultivation: () => void
+  stopAutoInternalCultivation: () => void
+  internalCultivate: () => void
+  openMeridian: (meridianId: string) => void
+  learnInternalTechnique: (techniqueId: string) => void
+  activateInternalTechnique: (techniqueId: string) => void
+  deactivateInternalTechnique: (techniqueId: string) => void
+  practiceInternalTechnique: (techniqueId: string) => void
+  getInternalTechniqueById: (techniqueId: string) => InternalTechnique | undefined
+  getPlayerInternalTechniques: () => InternalTechnique[]
+  getActiveInternalTechniques: () => InternalTechnique[]
+  getInternalEnergyBonus: () => { cultivationSpeed: number, energyRecovery: number }
+  // 成就相关操作
+  checkAchievements: () => void
+  unlockAchievement: (achievementId: string) => void
+  getUnlockedAchievements: () => PlayerAchievement[]
+  getAchievementProgress: (achievementId: string) => number
+  setTitle: (title: string | null) => void
+  getAvailableTitles: () => string[]
+  // 生命系统相关操作
+  startAutoLifeRecovery: () => void
+  stopAutoLifeRecovery: () => void
+  naturalLifeRecovery: () => void
+  useHealingItem: (itemId: string) => boolean
+  takeDamage: (damage: number) => void
+  increaseMaxLife: (amount: number) => void
+  learnLifeSkill: (skillId: string) => void
+  activateLifeSkill: (skillId: string) => void
+  deactivateLifeSkill: (skillId: string) => void
+  practiceLifeSkill: (skillId: string) => void
+  getLifeSkillById: (skillId: string) => LifeSkill | undefined
+  getPlayerLifeSkills: () => LifeSkill[]
+  getActiveLifeSkills: () => LifeSkill[]
+  getLifeRecoveryBonus: () => { recoveryRate: number, maxLifeBonus: number }
 }
 
 const initialPlayer: Player = {
@@ -115,7 +248,39 @@ const initialPlayer: Player = {
     [EquipmentSlot.Armor]: 'cloth_robe', // 初始装备布衣
     [EquipmentSlot.Accessory1]: null,
     [EquipmentSlot.Accessory2]: null
-  }
+  },
+  // 体修相关初始状态
+  bodyCultivation: {
+    ...DEFAULT_BODY_CULTIVATION_STATE
+  },
+  // 内力相关初始状态
+  internalEnergy: {
+    currentEnergy: 100,
+    maxEnergy: 100,
+    energyLevel: 1,
+    experience: 0,
+    experienceToNext: 100,
+    meridians: [],
+    unlockedMeridians: [],
+    techniques: [],
+    activeTechnique: null,
+    isCultivating: false,
+    cultivationMethod: null,
+    cultivationStartTime: null,
+    cultivationProgress: 0,
+    cultivationEfficiency: 1.0,
+    energyRegeneration: 1.0,
+    qiCultivationBonus: 0,
+    bodyCultivationBonus: 0
+  },
+  // 生命系统相关初始状态
+  life: {
+    ...DEFAULT_LIFE_STATE
+  },
+  // 成就相关初始状态
+  achievements: DEFAULT_ACHIEVEMENT_STATE,
+  titles: [], // 初始无称号
+  currentTitle: null // 初始无当前称号
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -125,7 +290,22 @@ export const useGameStore = create<GameState>((set, get) => ({
   resources: {
     spiritStones: 100, // 初始灵石增加到100
     herbs: 0,
-    artifacts: 0
+    artifacts: 0,
+    // 体修专用资源初始值
+    bodyMedicines: 10, // 初始体修丹药
+    strengthOres: 5, // 初始力量矿石
+    constitutionHerbs: 5, // 初始体质草药
+    agilityElixirs: 5, // 初始敏捷灵液
+    enduranceStones: 5, // 初始耐力宝石
+    bodyTempering: 20, // 初始炼体材料
+    // 内力专用资源初始值
+    internalElixirs: 15, // 初始内力丹药
+    meridianStones: 8, // 初始经脉宝石
+    energyCrystals: 10, // 初始能量水晶
+    cultivationManuals: 3, // 初始修炼手册
+    // 生命系统专用资源初始值
+    healingHerbs: 20, // 初始治疗草药
+    lifeEssence: 10 // 初始生命精华
   },
   inventory: [
     // 初始装备
@@ -142,12 +322,24 @@ export const useGameStore = create<GameState>((set, get) => ({
       quantity: 1
     }
   ],
+  warehouse: DEFAULT_WAREHOUSE_STATE,
+  warehouseItems: [],
   sects: SECTS,
   availableTechniques: BASIC_TECHNIQUES,
   availableEquipments: BASIC_EQUIPMENTS,
   availableQuests: [],
   activeQuests: [],
   completedQuests: [],
+  // 体修相关初始状态
+  availableBodyTechniques: [],
+  isAutoBodyCultivating: false,
+  // 内力相关初始状态
+  availableInternalTechniques: [],
+  isAutoInternalCultivating: false,
+  // 生命系统相关初始状态
+  availableLifeSkills: BASIC_LIFE_SKILLS,
+  availableHealingItems: BASIC_HEALING_ITEMS,
+  isAutoLifeRecovering: false,
 
   startAutoCultivation: () => {
     set({ isAutoCultivating: true })
@@ -189,6 +381,21 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (equipmentBonus.cultivationBoost > 0) {
       cultivationGain = Math.floor(cultivationGain * (1 + equipmentBonus.cultivationBoost))
     }
+
+    // 体修与气修平衡机制：体修境界为气修提供加成
+    const bodyRealm = player.bodyCultivation.realm
+    const bodyCultivationBonus = 1 + (bodyRealm - 1) * 0.05 // 每个体修境界提供5%加成
+    cultivationGain = Math.floor(cultivationGain * bodyCultivationBonus)
+
+    // 内力与气修平衡机制：内力等级为气修提供加成
+    const internalEnergyLevel = player.internalEnergy.energyLevel
+    const internalEnergyBonus = 1 + (internalEnergyLevel - 1) * 0.04 // 每个内力等级提供4%加成
+    cultivationGain = Math.floor(cultivationGain * internalEnergyBonus)
+
+    // 开通的经脉为气修提供额外加成
+    const openMeridians = player.internalEnergy.meridians.filter(m => m.isUnlocked).length
+    const meridianBonus = 1 + (openMeridians * 0.02) // 每条经脉提供2%加成
+    cultivationGain = Math.floor(cultivationGain * meridianBonus)
 
     set({
       player: {
@@ -244,6 +451,29 @@ export const useGameStore = create<GameState>((set, get) => ({
       speedBoost += technique.speedBoost * 0.1
       maxHpBoost += technique.maxHpBoost * 0.1
     }
+    
+    // 体修与气修平衡机制：体修属性为升级提供额外加成
+    const bodyAttributeBonus = get().getBodyAttributeBonus()
+    attackBoost += Math.floor(bodyAttributeBonus.strength * 0.1) // 力量影响攻击力
+    defenseBoost += Math.floor(bodyAttributeBonus.constitution * 0.1) // 体质影响防御力
+    speedBoost += Math.floor(bodyAttributeBonus.agility * 0.1) // 敏捷影响速度
+    maxHpBoost += Math.floor(bodyAttributeBonus.endurance * 0.5) // 耐力影响生命值
+    
+    // 内力系统为升级提供额外加成
+    const internalEnergyLevel = player.internalEnergy.energyLevel
+    const internalEnergyBonus = (internalEnergyLevel - 1) * 0.5 // 每个内力等级提供0.5点属性加成
+    attackBoost += internalEnergyBonus
+    defenseBoost += internalEnergyBonus
+    speedBoost += Math.floor(internalEnergyBonus * 0.5)
+    maxHpBoost += internalEnergyBonus * 2
+    
+    // 经脉开通数量为升级提供额外加成
+    const openMeridians = player.internalEnergy.meridians.filter(m => m.isUnlocked).length
+    const meridianBonus = openMeridians * 0.3 // 每条经脉提供0.3点属性加成
+    attackBoost += meridianBonus
+    defenseBoost += meridianBonus
+    speedBoost += Math.floor(meridianBonus * 0.5)
+    maxHpBoost += meridianBonus * 1.5
     
     set({
       player: {
@@ -487,8 +717,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     // 检查是否满足等级要求
     if (player.level < equipment.requiredLevel) return
     
-    // 卸下当前装备的物品
+    // 卸下当前装备的物品（如果有的话）
     const currentEquippedId = player.equippedItems[equipment.slot]
+    if (currentEquippedId) {
+      get().unequipItem(equipment.slot)
+    }
     
     // 装备新物品
     set({
@@ -500,6 +733,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
       }
     })
+    
+    // 从背包中移除装备
+    get().removeItemFromInventory(inventoryItemId, 1)
     
     // 每次装备物品时扣除一点耐久度
     const equipmentIndex = availableEquipments.findIndex(e => e.id === invItem.itemId)
@@ -519,6 +755,12 @@ export const useGameStore = create<GameState>((set, get) => ({
   
   unequipItem: (slot: EquipmentSlot) => {
     const { player } = get()
+    const equippedItemId = player.equippedItems[slot]
+    
+    if (equippedItemId) {
+      // 将装备添加回背包
+      get().addItemToInventory('equipment', equippedItemId, 1)
+    }
     
     set({
       player: {
@@ -570,7 +812,18 @@ export const useGameStore = create<GameState>((set, get) => ({
       })
     })
     
-    return { attack, defense, speed, maxHp, cultivationBoost }
+    // 体修与气修平衡机制：体修属性为装备效果提供加成
+    const bodyAttributeBonus = get().getBodyAttributeBonus()
+    const bodyBonusMultiplier = 1 + (bodyAttributeBonus.strength + bodyAttributeBonus.constitution + 
+                                     bodyAttributeBonus.agility + bodyAttributeBonus.endurance) / 2000
+    
+    return { 
+      attack: Math.floor(attack * bodyBonusMultiplier), 
+      defense: Math.floor(defense * bodyBonusMultiplier), 
+      speed: Math.floor(speed * bodyBonusMultiplier), 
+      maxHp: Math.floor(maxHp * bodyBonusMultiplier), 
+      cultivationBoost 
+    }
   },
   
   repairEquipment: (inventoryItemId: string) => {
@@ -741,6 +994,239 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
+  // 仓库相关方法
+  getWarehouseItems: () => {
+    const { warehouseItems, availableEquipments } = get()
+    return warehouseItems.map(item => {
+      let itemData: any = null
+      let name = '未知物品'
+      let description = ''
+      let rarity = 1
+      
+      if (item.type === 'equipment') {
+        itemData = availableEquipments.find(eq => eq.id === item.itemId)
+        if (itemData) {
+          name = itemData.name
+          description = itemData.description
+          // 将字符串稀有度转换为数字
+          const rarityMap: { [key: string]: number } = {
+            'common': 1,
+            'uncommon': 2, 
+            'rare': 3,
+            'epic': 4,
+            'legendary': 5
+          }
+          rarity = rarityMap[itemData.rarity] || 1
+        }
+      }
+      
+      return {
+        inventoryItem: item,
+        name,
+        description,
+        icon: '📦',
+        rarity,
+        category: item.type as any
+      } as WarehouseItemDetail
+    })
+  },
+
+  getFilteredWarehouseItems: () => {
+    const { warehouse } = get()
+    const allItems = get().getWarehouseItems()
+    
+    let filteredItems = allItems
+    
+    // 分类筛选
+    if (warehouse.filter.category !== 'all') {
+      filteredItems = filteredItems.filter(item => {
+        if (warehouse.filter.category === 'equipment') return item.inventoryItem.type === 'equipment'
+        if (warehouse.filter.category === 'consumable') return item.inventoryItem.type === 'consumable'
+        if (warehouse.filter.category === 'material') return item.inventoryItem.type === 'material'
+        return true
+      })
+    }
+    
+    // 稀有度筛选
+    if (warehouse.filter.minRarity !== undefined) {
+      filteredItems = filteredItems.filter(item => (item.rarity || 0) >= warehouse.filter.minRarity!)
+    }
+    if (warehouse.filter.maxRarity !== undefined) {
+      filteredItems = filteredItems.filter(item => (item.rarity || 0) <= warehouse.filter.maxRarity!)
+    }
+    
+    // 搜索筛选
+    if (warehouse.filter.searchText) {
+      const searchText = warehouse.filter.searchText.toLowerCase()
+      filteredItems = filteredItems.filter(item => 
+        item.name.toLowerCase().includes(searchText) ||
+        item.description.toLowerCase().includes(searchText)
+      )
+    }
+    
+    // 排序
+    filteredItems.sort((a, b) => {
+      let comparison = 0
+      
+      switch (warehouse.filter.sortType) {
+        case 'name':
+          comparison = a.name.localeCompare(b.name)
+          break
+        case 'type':
+          comparison = a.inventoryItem.type.localeCompare(b.inventoryItem.type)
+          break
+        case 'quantity':
+          comparison = a.inventoryItem.quantity - b.inventoryItem.quantity
+          break
+        case 'rarity':
+          comparison = (a.rarity || 0) - (b.rarity || 0)
+          break
+        default:
+          comparison = 0
+      }
+      
+      return warehouse.filter.sortOrder === 'desc' ? -comparison : comparison
+    })
+    
+    return filteredItems
+  },
+
+  storeItemToWarehouse: (inventoryItemId: string, quantity?: number) => {
+    const { inventory, warehouseItems } = get()
+    const inventoryItem = inventory.find(item => item.id === inventoryItemId)
+    
+    if (!inventoryItem) return false
+    
+    const storeQuantity = quantity || inventoryItem.quantity
+    if (storeQuantity > inventoryItem.quantity) return false
+    
+    // 检查仓库容量
+    const currentCapacity = get().getWarehouseCapacity()
+    if (currentCapacity.used >= currentCapacity.total) return false
+    
+    // 查找仓库中是否已有相同物品
+    const existingWarehouseItem = warehouseItems.find(item => 
+      item.type === inventoryItem.type && item.itemId === inventoryItem.itemId
+    )
+    
+    if (existingWarehouseItem) {
+      // 增加数量
+      set({
+        warehouseItems: warehouseItems.map(item => 
+          item.id === existingWarehouseItem.id
+            ? { ...item, quantity: item.quantity + storeQuantity }
+            : item
+        )
+      })
+    } else {
+      // 添加新物品
+      const newWarehouseItem: InventoryItem = {
+        id: `warehouse_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        type: inventoryItem.type,
+        itemId: inventoryItem.itemId,
+        quantity: storeQuantity
+      }
+      
+      set({
+        warehouseItems: [...warehouseItems, newWarehouseItem]
+      })
+    }
+    
+    // 从背包中移除物品
+    get().removeItemFromInventory(inventoryItemId, storeQuantity)
+    
+    return true
+  },
+
+  retrieveItemFromWarehouse: (warehouseItemId: string, quantity?: number) => {
+    const { warehouseItems } = get()
+    const warehouseItem = warehouseItems.find(item => item.id === warehouseItemId)
+    
+    if (!warehouseItem) return false
+    
+    const retrieveQuantity = quantity || warehouseItem.quantity
+    if (retrieveQuantity > warehouseItem.quantity) return false
+    
+    // 添加到背包
+    get().addItemToInventory(warehouseItem.type, warehouseItem.itemId, retrieveQuantity)
+    
+    // 从仓库中移除
+    if (retrieveQuantity >= warehouseItem.quantity) {
+      set({
+        warehouseItems: warehouseItems.filter(item => item.id !== warehouseItemId)
+      })
+    } else {
+      set({
+        warehouseItems: warehouseItems.map(item => 
+          item.id === warehouseItemId
+            ? { ...item, quantity: item.quantity - retrieveQuantity }
+            : item
+        )
+      })
+    }
+    
+    return true
+  },
+
+  updateWarehouseFilter: (filter: Partial<WarehouseFilter>) => {
+    const { warehouse } = get()
+    set({
+      warehouse: {
+        ...warehouse,
+        filter: {
+          ...warehouse.filter,
+          ...filter
+        }
+      }
+    })
+  },
+
+  expandWarehouse: () => {
+    const { warehouse, resources } = get()
+    const currentLevel = WAREHOUSE_EXPANSIONS.findIndex(exp => exp.capacity === warehouse.capacity) + 1
+    const nextExpansion = WAREHOUSE_EXPANSIONS.find(exp => exp.level === currentLevel + 1)
+    
+    if (!nextExpansion || resources.spiritStones < nextExpansion.cost) return false
+    
+    set({
+      warehouse: {
+        ...warehouse,
+        capacity: nextExpansion.capacity
+      },
+      resources: {
+        ...resources,
+        spiritStones: resources.spiritStones - nextExpansion.cost
+      }
+    })
+    
+    return true
+  },
+
+  getWarehouseCapacity: () => {
+    const { warehouse, warehouseItems } = get()
+    const used = warehouseItems.reduce((total, item) => total + item.quantity, 0)
+    return {
+      used,
+      total: warehouse.capacity
+    }
+  },
+
+  selectWarehouseItem: (item: WarehouseItemDetail | null) => {
+    const { warehouse } = get()
+    set({
+      warehouse: {
+        ...warehouse,
+        selectedItem: item
+      }
+    })
+  },
+
+  sortWarehouseItems: () => {
+    // 这个方法主要用于触发重新排序，实际排序逻辑在 getFilteredWarehouseItems 中
+    const { warehouse } = get()
+    set({ warehouse: { ...warehouse } })
+  },
+
   // 存档相关方法
   loadSavedGame: (saveId: string) => {
     const savedGameState = loadSavedGame(saveId)
@@ -776,34 +1262,1126 @@ export const useGameStore = create<GameState>((set, get) => ({
   
   resetGame: () => {
     set({
-      player: initialPlayer,
-      isAutoCultivating: false,
-      lastCultivationTime: 0,
+      player: {
+        name: '修仙者',
+        level: 1,
+        cultivation: 0,
+        hp: 100,
+        maxHp: 100,
+        attack: 10,
+        defense: 5,
+        speed: 5,
+        experience: 0,
+        immortalBone: true,
+        currentSect: null,
+        element: FiveElements.Mu,
+        techniques: ['jingliangxin'],
+        activeTechniques: ['jingliangxin'],
+        equippedItems: {
+          [EquipmentSlot.Weapon]: 'bronze_sword',
+          [EquipmentSlot.Armor]: 'cloth_robe',
+          [EquipmentSlot.Accessory1]: null,
+          [EquipmentSlot.Accessory2]: null
+        },
+        bodyCultivation: {
+          realm: BodyCultivationRealm.MortalBody,
+          experience: 0,
+          maxExperience: 1000,
+          attributes: {
+            strength: 10,
+            constitution: 10,
+            agility: 10,
+            endurance: 10,
+            recovery: 10,
+            toughness: 10
+          },
+          techniques: ['iron_body_technique'],
+          activeTechniques: [],
+          resources: {
+            minerals: 0,
+            bodyTempering: 0,
+            boneStrengthening: 0,
+            bloodRefining: 0
+          },
+          achievements: [],
+          isTraining: false,
+          lastTrainingTime: 0
+        },
+        internalEnergy: {
+          currentEnergy: 100,
+          maxEnergy: 100,
+          energyLevel: 1,
+          experience: 0,
+          experienceToNext: 100,
+          meridians: [],
+          unlockedMeridians: [],
+          techniques: [],
+          activeTechnique: null,
+          isCultivating: false,
+          cultivationMethod: null,
+          cultivationStartTime: null,
+          cultivationProgress: 0,
+          cultivationEfficiency: 1.0,
+          energyRegeneration: 1.0,
+          qiCultivationBonus: 0,
+          bodyCultivationBonus: 0
+        },
+        life: {
+          currentHealth: 100,
+          maxHealth: 100,
+          baseMaxHealth: 100,
+          healthRegenRate: 0.1,
+          recoveryRate: 1,
+          lastRegenTime: Date.now(),
+          isInjured: false,
+          injuryLevel: 0,
+          lifeSkills: [],
+          activeLifeSkill: null,
+          isRecovering: false,
+          recoveryMethod: null,
+          lifeForce: 1,
+          lifeExperience: 0,
+          lifeExperienceToNext: 100,
+          longevity: 100,
+          age: 18,
+          skills: [],
+          activeSkills: []
+        },
+        achievements: {
+          playerAchievements: [],
+          unclaimedCount: 0
+        },
+        titles: [],
+        currentTitle: null
+      },
       resources: {
         spiritStones: 100,
-        herbs: 0,
-        artifacts: 0
+        herbs: 50,
+        artifacts: 0,
+        bodyMedicines: 10,
+        strengthOres: 5,
+        constitutionHerbs: 5,
+        agilityElixirs: 5,
+        enduranceStones: 5,
+        bodyTempering: 10,
+        internalElixirs: 10,
+        meridianStones: 5,
+        energyCrystals: 5,
+        cultivationManuals: 3,
+        healingHerbs: 20,
+        lifeEssence: 10
       },
-      inventory: [
-        {
-          id: 'inv_1',
-          type: 'equipment',
-          itemId: 'bronze_sword',
-          quantity: 1
+      inventory: [],
+      warehouse: {
+        capacity: 20,
+        usedSlots: 0,
+        filter: {
+          category: WarehouseCategory.All,
+          searchText: '',
+          sortType: WarehouseSortType.Name,
+          sortOrder: WarehouseSortOrder.Asc
         },
-        {
-          id: 'inv_2',
-          type: 'equipment',
-          itemId: 'cloth_robe',
-          quantity: 1
-        }
-      ],
+        selectedItem: null,
+        isExpanded: false
+      },
+      warehouseItems: [],
       sects: SECTS,
       availableTechniques: BASIC_TECHNIQUES,
       availableEquipments: BASIC_EQUIPMENTS,
       availableQuests: [],
       activeQuests: [],
-      completedQuests: []
+      completedQuests: [],
+      availableBodyTechniques: [],
+      isAutoCultivating: false,
+      isAutoBodyCultivating: false
     })
+  },
+
+  // 添加测试数据到背包
+  addTestItems: () => {
+    const { addItemToInventory } = get()
+    
+    // 添加一些装备
+    addItemToInventory('equipment', 'iron_sword', 1)
+    addItemToInventory('equipment', 'leather_armor', 1)
+    addItemToInventory('equipment', 'spirit_pearl', 2)
+    
+    // 添加一些消耗品（模拟）
+    addItemToInventory('consumable', 'healing_pill', 5)
+    addItemToInventory('consumable', 'qi_pill', 3)
+    
+    // 添加一些材料（模拟）
+    addItemToInventory('material', 'iron_ore', 10)
+    addItemToInventory('material', 'spirit_herb', 8)
+    addItemToInventory('material', 'beast_core', 2)
+  },
+
+  // 体修相关方法实现
+  startAutoBodyCultivation: () => {
+    set({ isAutoBodyCultivating: true })
+    const autoBodyCultivate = () => {
+      if (get().isAutoBodyCultivating) {
+        get().bodyCultivate()
+        setTimeout(autoBodyCultivate, 2000) // 体修比气修慢一些
+      }
+    }
+    autoBodyCultivate()
+  },
+
+  stopAutoBodyCultivation: () => {
+    set({ isAutoBodyCultivating: false })
+  },
+
+  bodyCultivate: () => {
+    const { player } = get()
+    let bodyExpGain = Math.floor(Math.random() * 5) + 1
+    
+    // 应用体修功法加成
+    const activeBodyTechniques = get().getActiveBodyTechniques()
+    if (activeBodyTechniques.length > 0) {
+      bodyExpGain = Math.floor(bodyExpGain * 1.2) // 激活功法提供20%加成
+    }
+    
+    // 体修与气修平衡机制：气修境界为体修提供加成
+    const cultivationLevel = Math.floor(player.cultivation / 100) // 每100修为算作一个等级
+    const cultivationBonus = 1 + cultivationLevel * 0.03 // 每个气修等级提供3%加成
+    bodyExpGain = Math.floor(bodyExpGain * cultivationBonus)
+    
+    // 内力与体修平衡机制：内力等级为体修提供加成
+    const internalEnergyLevel = player.internalEnergy.energyLevel
+    const internalEnergyBonus = 1 + (internalEnergyLevel - 1) * 0.035 // 每个内力等级提供3.5%加成
+    bodyExpGain = Math.floor(bodyExpGain * internalEnergyBonus)
+    
+    // 内力充盈度为体修提供额外加成
+    const energyRatio = player.internalEnergy.currentEnergy / player.internalEnergy.maxEnergy
+    const energyBonus = 1 + (energyRatio * 0.15) // 内力充盈时最多提供15%加成
+    bodyExpGain = Math.floor(bodyExpGain * energyBonus)
+    
+    const newBodyExp = player.bodyCultivation.experience + bodyExpGain
+    // const expNeeded = player.bodyCultivation.realm * 100 + 50
+    
+    set({
+      player: {
+        ...player,
+        bodyCultivation: {
+          ...player.bodyCultivation,
+          experience: newBodyExp
+        }
+      }
+    })
+  },
+
+  trainBodyAttribute: (attribute: keyof BodyAttributes) => {
+    const { player, resources } = get()
+    
+    // 根据属性类型消耗不同资源
+    let canTrain = false
+    let newResources = { ...resources }
+    
+    switch (attribute) {
+      case 'strength':
+        if (resources.strengthOres >= 1 && resources.bodyTempering >= 2) {
+          newResources.strengthOres -= 1
+          newResources.bodyTempering -= 2
+          canTrain = true
+        }
+        break
+      case 'constitution':
+        if (resources.constitutionHerbs >= 1 && resources.bodyTempering >= 2) {
+          newResources.constitutionHerbs -= 1
+          newResources.bodyTempering -= 2
+          canTrain = true
+        }
+        break
+      case 'agility':
+        if (resources.agilityElixirs >= 1 && resources.bodyTempering >= 2) {
+          newResources.agilityElixirs -= 1
+          newResources.bodyTempering -= 2
+          canTrain = true
+        }
+        break
+      case 'endurance':
+        if (resources.enduranceStones >= 1 && resources.bodyTempering >= 2) {
+          newResources.enduranceStones -= 1
+          newResources.bodyTempering -= 2
+          canTrain = true
+        }
+        break
+    }
+    
+    if (!canTrain) return
+    
+    // 随机提升1-3点属性，气修等级和内力提供额外加成
+    const cultivationLevel = Math.floor(player.cultivation / 100)
+    const baseGain = Math.floor(Math.random() * 3) + 1
+    const bonusGain = Math.floor(cultivationLevel * 0.1) // 气修等级提供小幅加成
+    
+    // 内力对体修属性训练的加成
+    const internalEnergyLevel = player.internalEnergy.energyLevel
+    const internalBonus = Math.floor(internalEnergyLevel * 0.08) // 内力等级提供属性加成
+    
+    // 经脉开通数量提供额外加成
+    const openMeridians = player.internalEnergy.meridians.filter(m => m.isUnlocked).length
+    const meridianBonus = Math.floor(openMeridians * 0.05) // 每条经脉提供0.05点属性加成
+    
+    const attributeGain = baseGain + bonusGain + internalBonus + meridianBonus
+    
+    set({
+      player: {
+        ...player,
+        bodyCultivation: {
+          ...player.bodyCultivation,
+          attributes: {
+            ...player.bodyCultivation.attributes,
+            [attribute]: (player.bodyCultivation.attributes as any)[attribute] + attributeGain
+          }
+        }
+      },
+      resources: newResources
+    })
+    
+    // 检查成就
+    get().checkAchievements()
+  },
+
+  learnBodyTechnique: (techniqueId: string) => {
+    const { player, availableBodyTechniques, resources } = get()
+    
+    const technique = availableBodyTechniques.find(t => t.id === techniqueId)
+    if (!technique) return
+    
+    if (player.bodyCultivation.techniques.includes(techniqueId)) return
+    
+    // 体修功法需要消耗体修丹药
+    const medicineCost = Math.floor(technique.requiredResources.spiritStones / 10) // 转换为体修丹药消耗
+    if (player.bodyCultivation.realm < technique.realm || 
+        resources.bodyMedicines < medicineCost) return
+    
+    set({
+      player: {
+        ...player,
+        bodyCultivation: {
+          ...player.bodyCultivation,
+          techniques: [...player.bodyCultivation.techniques, techniqueId]
+        }
+      },
+      resources: {
+        ...resources,
+        bodyMedicines: resources.bodyMedicines - medicineCost
+      }
+    })
+    
+    // 检查成就
+    get().checkAchievements()
+  },
+
+  activateBodyTechnique: (techniqueId: string) => {
+    const { player } = get()
+    
+    if (!player.bodyCultivation.techniques.includes(techniqueId)) return
+    if (player.bodyCultivation.activeTechniques.includes(techniqueId)) return
+    if (player.bodyCultivation.activeTechniques.length >= 2) return // 最多激活2个体修功法
+    
+    set({
+      player: {
+        ...player,
+        bodyCultivation: {
+          ...player.bodyCultivation,
+          activeTechniques: [...player.bodyCultivation.activeTechniques, techniqueId]
+        }
+      }
+    })
+  },
+
+  deactivateBodyTechnique: (techniqueId: string) => {
+    const { player } = get()
+    
+    if (!player.bodyCultivation.activeTechniques.includes(techniqueId)) return
+    
+    set({
+      player: {
+        ...player,
+        bodyCultivation: {
+          ...player.bodyCultivation,
+          activeTechniques: player.bodyCultivation.activeTechniques.filter(id => id !== techniqueId)
+        }
+      }
+    })
+  },
+
+  practiceBodyTechnique: (techniqueId: string) => {
+    const { player, resources } = get()
+    const technique = get().getBodyTechniqueById(techniqueId)
+    
+    if (!technique || !player.bodyCultivation.techniques.includes(techniqueId)) return
+    if (resources.bodyTempering < 3) return // 练习消耗3炼体材料
+    
+    const expGain = Math.floor(Math.random() * 10) + 5
+    
+    set({
+      player: {
+        ...player,
+        bodyCultivation: {
+          ...player.bodyCultivation,
+          experience: player.bodyCultivation.experience + expGain
+        }
+      },
+      resources: {
+        ...resources,
+        bodyTempering: resources.bodyTempering - 3
+      }
+    })
+    
+    // 检查成就
+    get().checkAchievements()
+  },
+
+  attemptBodyBreakthrough: () => {
+    const { player, resources } = get()
+    const currentRealm = player.bodyCultivation.realm
+    const expNeeded = currentRealm * 100 + 50
+    const medicineCost = currentRealm * 5 + 10 // 体修丹药消耗
+    const temperingCost = currentRealm * 10 + 20 // 炼体材料消耗
+    
+    if (player.bodyCultivation.experience < expNeeded || 
+        resources.bodyMedicines < medicineCost || 
+        resources.bodyTempering < temperingCost) {
+      return false
+    }
+    
+    // 突破成功率基于当前境界，气修等级和内力提供成功率加成
+    const cultivationLevel = Math.floor(player.cultivation / 100)
+    const baseSuccessRate = Math.max(0.3, 1 - currentRealm * 0.1)
+    const cultivationBonus = Math.min(0.2, cultivationLevel * 0.02) // 最多20%加成
+    
+    // 内力对体修突破的成功率加成
+    const internalEnergyLevel = player.internalEnergy.energyLevel
+    const internalBonus = Math.min(0.15, internalEnergyLevel * 0.015) // 最多15%加成
+    
+    // 经脉开通数量提供突破成功率加成
+    const openMeridians = player.internalEnergy.meridians.filter(m => m.isUnlocked).length
+    const meridianBonus = Math.min(0.1, openMeridians * 0.01) // 最多10%加成
+    
+    const successRate = Math.min(0.95, baseSuccessRate + cultivationBonus + internalBonus + meridianBonus) // 最高95%成功率
+    const success = Math.random() < successRate
+    
+    if (success) {
+      set({
+        player: {
+          ...player,
+          bodyCultivation: {
+            ...player.bodyCultivation,
+            realm: currentRealm + 1,
+            experience: 0
+          }
+        },
+        resources: {
+          ...resources,
+          bodyMedicines: resources.bodyMedicines - medicineCost,
+          bodyTempering: resources.bodyTempering - temperingCost
+        }
+      })
+      
+      // 检查成就
+      get().checkAchievements()
+      return true
+    } else {
+      // 失败也消耗一半资源
+      set({
+        resources: {
+          ...resources,
+          bodyMedicines: resources.bodyMedicines - Math.floor(medicineCost / 2),
+          bodyTempering: resources.bodyTempering - Math.floor(temperingCost / 2)
+        }
+      })
+      return false
+    }
+  },
+
+  getBodyTechniqueById: (techniqueId: string) => {
+    return get().availableBodyTechniques.find(technique => technique.id === techniqueId)
+  },
+
+  getPlayerBodyTechniques: () => {
+      const { player, availableBodyTechniques } = get()
+      return player.bodyCultivation.techniques
+        .map(id => availableBodyTechniques.find(t => t.id === id))
+        .filter(t => t !== undefined) as BodyTechnique[]
+    },
+
+    getActiveBodyTechniques: () => {
+      const { player, availableBodyTechniques } = get()
+      return player.bodyCultivation.activeTechniques
+        .map(id => availableBodyTechniques.find(t => t.id === id))
+        .filter(t => t !== undefined) as BodyTechnique[]
+    },
+
+
+
+  getBodyAttributeBonus: () => {
+    const activeBodyTechniques = get().getActiveBodyTechniques()
+    
+    let bonus: BodyAttributes = {
+      strength: 0,
+      constitution: 0,
+      agility: 0,
+      endurance: 0,
+      recovery: 0,
+      toughness: 0
+    }
+    
+    // 应用体修功法加成
+    for (const technique of activeBodyTechniques) {
+      bonus.strength += technique.attributeBonus.strength || 0
+      bonus.constitution += technique.attributeBonus.constitution || 0
+      bonus.agility += technique.attributeBonus.agility || 0
+      bonus.endurance += technique.attributeBonus.endurance || 0
+      bonus.recovery += technique.attributeBonus.recovery || 0
+      bonus.toughness += technique.attributeBonus.toughness || 0
+    }
+    
+    return bonus
+  },
+
+  // 内力相关操作实现
+  startAutoInternalCultivation: () => {
+    set({ isAutoInternalCultivating: true })
+    const autoInternalCultivate = () => {
+      if (get().isAutoInternalCultivating) {
+        get().internalCultivate()
+        setTimeout(autoInternalCultivate, 1500) // 内力修炼稍慢一些
+      }
+    }
+    autoInternalCultivate()
+  },
+
+  stopAutoInternalCultivation: () => {
+    set({ isAutoInternalCultivating: false })
+  },
+
+  internalCultivate: () => {
+    const { player } = get()
+    let energyGain = Math.floor(Math.random() * 8) + 2 // 基础内力增长2-10
+    
+    // 应用内功加成
+    const activeInternalTechniques = get().getActiveInternalTechniques()
+    for (const technique of activeInternalTechniques) {
+      energyGain = Math.floor(energyGain * technique.effects.energyRegeneration)
+    }
+    
+    // 应用经脉加成
+    const openMeridians = player.internalEnergy.meridians.filter(m => m.isUnlocked).length
+    const meridianBonus = 1 + (openMeridians * 0.1) // 每条经脉提供10%加成
+    energyGain = Math.floor(energyGain * meridianBonus)
+    
+    // 体修与内力的相互促进：体修境界为内力提供加成
+    const bodyRealm = player.bodyCultivation.realm
+    const bodyBonus = 1 + (bodyRealm - 1) * 0.03 // 每个体修境界提供3%加成
+    energyGain = Math.floor(energyGain * bodyBonus)
+    
+    // 气修与内力的相互促进：修为为内力提供加成
+    const cultivationBonus = 1 + (player.cultivation / 1000) * 0.05 // 每1000修为提供5%加成
+    energyGain = Math.floor(energyGain * cultivationBonus)
+    
+    set({
+      player: {
+        ...player,
+        internalEnergy: {
+          ...player.internalEnergy,
+          currentEnergy: Math.min(
+            player.internalEnergy.maxEnergy,
+            player.internalEnergy.currentEnergy + energyGain
+          ),
+          experience: player.internalEnergy.experience + energyGain
+        }
+      }
+    })
+    
+    // 检查是否可以突破境界
+    const newPlayer = get().player
+    const experienceNeeded = newPlayer.internalEnergy.energyLevel * 200
+    if (newPlayer.internalEnergy.experience >= experienceNeeded) {
+      set({
+        player: {
+          ...newPlayer,
+          internalEnergy: {
+            ...newPlayer.internalEnergy,
+            energyLevel: newPlayer.internalEnergy.energyLevel + 1,
+            experience: newPlayer.internalEnergy.experience - experienceNeeded,
+            maxEnergy: newPlayer.internalEnergy.maxEnergy + 50
+          }
+        }
+      })
+    }
+  },
+
+  openMeridian: (meridianId: string) => {
+    const { player, resources } = get()
+    const meridian = player.internalEnergy.meridians.find(m => m.id === meridianId)
+    
+    if (!meridian || meridian.isUnlocked) return
+    
+    const cost = {
+      spiritStones: 200,
+      internalElixirs: 1
+    }
+    if (resources.spiritStones >= cost.spiritStones && 
+          resources.internalElixirs >= cost.internalElixirs) {
+        
+        set({
+          player: {
+            ...player,
+            internalEnergy: {
+              ...player.internalEnergy,
+              meridians: player.internalEnergy.meridians.map(m => 
+                m.id === meridianId ? { ...m, isUnlocked: true } : m
+              )
+            }
+          },
+          resources: {
+            ...resources,
+            spiritStones: resources.spiritStones - cost.spiritStones,
+            internalElixirs: resources.internalElixirs - cost.internalElixirs
+          }
+        })
+      }
+  },
+
+  learnInternalTechnique: (techniqueId: string) => {
+    const { player, resources } = get()
+    const technique = get().getInternalTechniqueById(techniqueId)
+    
+    if (!technique || player.internalEnergy.techniques.some(t => t.id === techniqueId)) {
+      return
+    }
+    
+    const cost = {
+      spiritStones: 100,
+      cultivationManuals: 1
+    }
+    if (resources.spiritStones >= cost.spiritStones && 
+        resources.cultivationManuals >= cost.cultivationManuals &&
+        player.internalEnergy.energyLevel >= technique.requirements.minLevel) {
+      
+      set({
+        player: {
+          ...player,
+          internalEnergy: {
+            ...player.internalEnergy,
+            techniques: [...player.internalEnergy.techniques, technique]
+          }
+        },
+        resources: {
+          ...resources,
+          spiritStones: resources.spiritStones - cost.spiritStones,
+          cultivationManuals: resources.cultivationManuals - cost.cultivationManuals
+        }
+      })
+    }
+  },
+
+  activateInternalTechnique: (techniqueId: string) => {
+    const { player } = get()
+    
+    if (!player.internalEnergy.techniques.some(t => t.id === techniqueId) ||
+        player.internalEnergy.activeTechnique === techniqueId) {
+      return
+    }
+    
+    set({
+      player: {
+        ...player,
+        internalEnergy: {
+          ...player.internalEnergy,
+          activeTechnique: techniqueId
+        }
+      }
+    })
+  },
+
+  deactivateInternalTechnique: (techniqueId: string) => {
+    const { player } = get()
+    
+    set({
+      player: {
+        ...player,
+        internalEnergy: {
+          ...player.internalEnergy,
+          activeTechnique: player.internalEnergy.activeTechnique === techniqueId ? null : player.internalEnergy.activeTechnique
+        }
+      }
+    })
+  },
+
+  practiceInternalTechnique: (techniqueId: string) => {
+    const { player, resources } = get()
+    const technique = get().getInternalTechniqueById(techniqueId)
+    
+    if (!technique || !player.internalEnergy.techniques.some(t => t.id === techniqueId)) {
+      return
+    }
+
+    const cost = {
+      internalElixirs: 1,
+      spiritStones: 10
+    }
+    if (resources.internalElixirs >= cost.internalElixirs) {
+      const experienceGain = Math.floor(Math.random() * 20) + 10
+      
+      set({
+        player: {
+          ...player,
+          internalEnergy: {
+            ...player.internalEnergy,
+            experience: player.internalEnergy.experience + experienceGain
+          }
+        },
+        resources: {
+          ...resources,
+          internalElixirs: resources.internalElixirs - cost.internalElixirs
+        }
+      })
+    }
+  },
+
+  getInternalTechniqueById: (techniqueId: string) => {
+    return get().availableInternalTechniques.find(technique => technique.id === techniqueId)
+  },
+
+  getPlayerInternalTechniques: () => {
+    const { player } = get()
+    return player.internalEnergy.techniques
+  },
+
+  getActiveInternalTechniques: () => {
+    const { player } = get()
+    return player.internalEnergy.techniques.filter((technique: InternalTechnique) => 
+      technique.id === player.internalEnergy.activeTechnique
+    )
+  },
+
+  getInternalEnergyBonus: () => {
+    const activeInternalTechniques = get().getActiveInternalTechniques()
+    
+    let cultivationSpeed = 1
+    let energyRecovery = 1
+    
+    for (const technique of activeInternalTechniques) {
+      cultivationSpeed *= technique.cultivationSpeed
+      energyRecovery *= technique.effects.energyRegeneration
+    }
+    
+    return { cultivationSpeed, energyRecovery }
+  },
+
+  // 成就相关操作实现
+  checkAchievements: () => {
+    const { player } = get()
+    
+    for (const achievement of BODY_CULTIVATION_ACHIEVEMENTS) {
+      if (player.achievements.playerAchievements.some(a => a.id === achievement.id && a.completed)) {
+        continue // 已解锁的成就跳过
+      }
+      
+      let shouldUnlock = false
+      
+      switch (achievement.id) {
+        case 'first_body_cultivation':
+          shouldUnlock = player.bodyCultivation.experience > 0
+          break
+        case 'body_realm_breakthrough':
+          shouldUnlock = player.bodyCultivation.realm >= 2
+          break
+        case 'strength_master':
+          shouldUnlock = player.bodyCultivation.attributes.strength >= 50
+          break
+        case 'constitution_master':
+          shouldUnlock = player.bodyCultivation.attributes.constitution >= 50
+          break
+        case 'agility_master':
+          shouldUnlock = player.bodyCultivation.attributes.agility >= 50
+          break
+        case 'endurance_master':
+          shouldUnlock = player.bodyCultivation.attributes.endurance >= 50
+          break
+        case 'body_technique_collector':
+          shouldUnlock = player.bodyCultivation.techniques.length >= 5
+          break
+        case 'body_cultivation_expert':
+          shouldUnlock = player.bodyCultivation.realm >= 5
+          break
+        case 'perfect_body':
+          const attrs = player.bodyCultivation.attributes
+          shouldUnlock = attrs.strength >= 100 && attrs.constitution >= 100 && 
+                        attrs.agility >= 100 && attrs.endurance >= 100
+          break
+        case 'body_cultivation_master':
+          shouldUnlock = player.bodyCultivation.realm >= 10
+          break
+      }
+      
+      if (shouldUnlock) {
+        get().unlockAchievement(achievement.id)
+      }
+    }
+  },
+
+  unlockAchievement: (achievementId: string) => {
+    const { player } = get()
+    const achievement = BODY_CULTIVATION_ACHIEVEMENTS.find(a => a.id === achievementId)
+    
+    if (!achievement || player.achievements.playerAchievements.some(a => a.id === achievementId && a.completed)) {
+      return
+    }
+    
+    const newTitles = [...player.titles]
+    if (achievement.reward.title && !newTitles.includes(achievement.reward.title)) {
+      newTitles.push(achievement.reward.title)
+    }
+    
+    const updatedPlayerAchievements = player.achievements.playerAchievements.map(a => {
+      if (a.id === achievementId) {
+        return {
+          ...a,
+          progress: 100,
+          completed: true,
+          completedAt: Date.now()
+        }
+      }
+      return a
+    })
+    
+    set({
+      player: {
+        ...player,
+        achievements: {
+          ...player.achievements,
+          playerAchievements: updatedPlayerAchievements,
+          unclaimedCount: player.achievements.unclaimedCount + 1
+        },
+        titles: newTitles
+      }
+    })
+    
+    // 应用成就奖励
+    if (achievement.reward.spiritStones) {
+      const { resources } = get()
+      set({
+        resources: {
+          ...resources,
+          spiritStones: resources.spiritStones + achievement.reward.spiritStones
+        }
+      })
+    }
+  },
+
+  getUnlockedAchievements: () => {
+    return get().player.achievements.playerAchievements.filter(a => a.completed)
+  },
+
+  getAchievementProgress: (achievementId: string) => {
+    const { player } = get()
+    const playerAchievement = player.achievements.playerAchievements.find(a => a.id === achievementId)
+    
+    if (playerAchievement && playerAchievement.completed) {
+      return 100
+    }
+    
+    // 计算进度
+    switch (achievementId) {
+      case 'first_body_cultivation':
+        return player.bodyCultivation.experience > 0 ? 100 : 0
+      case 'body_realm_breakthrough':
+        return player.bodyCultivation.realm >= 2 ? 100 : Math.min(50, player.bodyCultivation.realm * 50)
+      case 'strength_master':
+        return Math.min(100, (player.bodyCultivation.attributes.strength / 50) * 100)
+      case 'constitution_master':
+        return Math.min(100, (player.bodyCultivation.attributes.constitution / 50) * 100)
+      case 'agility_master':
+        return Math.min(100, (player.bodyCultivation.attributes.agility / 50) * 100)
+      case 'endurance_master':
+        return Math.min(100, (player.bodyCultivation.attributes.endurance / 50) * 100)
+      case 'body_technique_collector':
+        return Math.min(100, (player.bodyCultivation.techniques.length / 5) * 100)
+      case 'body_cultivation_expert':
+        return Math.min(100, (player.bodyCultivation.realm / 5) * 100)
+      case 'perfect_body':
+        const attrs = player.bodyCultivation.attributes
+        const minAttr = Math.min(attrs.strength, attrs.constitution, attrs.agility, attrs.endurance)
+        return Math.min(100, (minAttr / 100) * 100)
+      case 'body_cultivation_master':
+        return Math.min(100, (player.bodyCultivation.realm / 10) * 100)
+      default:
+        return 0
+    }
+  },
+
+  setTitle: (title: string | null) => {
+    const { player } = get()
+    
+    if (title && !player.titles.includes(title)) {
+      return // 称号不存在
+    }
+    
+    set({
+      player: {
+        ...player,
+        currentTitle: title
+      }
+    })
+  },
+
+  getAvailableTitles: () => {
+    return get().player.titles
+  },
+
+  // 生命系统相关操作实现
+  startAutoLifeRecovery: () => {
+    set({ isAutoLifeRecovering: true })
+    const autoRecover = () => {
+      if (get().isAutoLifeRecovering) {
+        get().naturalLifeRecovery()
+        setTimeout(autoRecover, 3000) // 每3秒自动恢复一次
+      }
+    }
+    autoRecover()
+  },
+
+  stopAutoLifeRecovery: () => {
+    set({ isAutoLifeRecovering: false })
+  },
+
+  naturalLifeRecovery: () => {
+    const { player } = get()
+    
+    if (player.hp >= player.maxHp) return
+    
+    // 基础恢复量
+    let recoveryAmount = Math.floor(player.maxHp * 0.02) // 基础恢复2%最大生命值
+    
+    // 应用生命技能加成
+    const lifeRecoveryBonus = get().getLifeRecoveryBonus()
+    recoveryAmount = Math.floor(recoveryAmount * lifeRecoveryBonus.recoveryRate)
+    
+    // 应用体修加成：体质影响生命恢复
+    const bodyAttributeBonus = get().getBodyAttributeBonus()
+    const constitutionBonus = 1 + (bodyAttributeBonus.constitution * 0.01) // 每点体质提供1%恢复加成
+    recoveryAmount = Math.floor(recoveryAmount * constitutionBonus)
+    
+    // 应用内力加成：内力等级影响生命恢复
+    const internalEnergyLevel = player.internalEnergy.energyLevel
+    const internalEnergyBonus = 1 + (internalEnergyLevel - 1) * 0.02 // 每个内力等级提供2%恢复加成
+    recoveryAmount = Math.floor(recoveryAmount * internalEnergyBonus)
+    
+    const newHp = Math.min(player.maxHp, player.hp + recoveryAmount)
+    
+    set({
+      player: {
+        ...player,
+        hp: newHp
+      }
+    })
+  },
+
+  useHealingItem: (itemId: string) => {
+    const { player, resources } = get()
+    const healingItem = get().availableHealingItems.find(item => item.id === itemId)
+    
+    if (!healingItem) return false
+    
+    // 检查资源是否足够
+    if (resources.healingHerbs < 1) return false
+    
+    // 计算治疗量
+    let healAmount = healingItem.healingPower
+    
+    // 应用生命技能加成
+    const lifeRecoveryBonus = get().getLifeRecoveryBonus()
+    healAmount = Math.floor(healAmount * lifeRecoveryBonus.recoveryRate)
+    
+    const newHp = Math.min(player.maxHp, player.hp + healAmount)
+    
+    set({
+      player: {
+        ...player,
+        hp: newHp
+      },
+      resources: {
+        ...resources,
+        healingHerbs: resources.healingHerbs - 1
+      }
+    })
+    
+    return true
+  },
+
+  takeDamage: (damage: number) => {
+    const { player } = get()
+    
+    // 应用防御减伤
+    const actualDamage = Math.max(1, damage - player.defense)
+    const newHp = Math.max(0, player.hp - actualDamage)
+    
+    set({
+      player: {
+        ...player,
+        hp: newHp
+      }
+    })
+  },
+
+  increaseMaxLife: (amount: number) => {
+    const { player } = get()
+    
+    set({
+      player: {
+        ...player,
+        maxHp: player.maxHp + amount,
+        hp: player.hp + amount // 同时增加当前生命值
+      }
+    })
+  },
+
+  learnLifeSkill: (skillId: string) => {
+    const { player, resources } = get()
+    const skill = get().availableLifeSkills.find(s => s.id === skillId)
+    
+    if (!skill || player.life.skills.some(s => s.id === skillId)) return
+    
+    // 检查学习条件
+    if (player.cultivation < skill.requirements.cultivation) return
+    if (resources.healingHerbs < skill.cost.healingHerbs) return
+    
+    const newSkill = {
+      ...skill,
+      experience: 0,
+      level: 1
+    }
+    
+    set({
+      player: {
+        ...player,
+        life: {
+          ...player.life,
+          skills: [...player.life.skills, newSkill]
+        }
+      },
+      resources: {
+        ...resources,
+        healingHerbs: resources.healingHerbs - skill.cost.healingHerbs
+      }
+    })
+  },
+
+  activateLifeSkill: (skillId: string) => {
+    const { player } = get()
+    const skill = player.life.skills.find(s => s.id === skillId)
+    
+    if (!skill || player.life.activeSkills.includes(skillId)) return
+    
+    // 最多同时激活3个生命技能
+    if (player.life.activeSkills.length >= 3) return
+    
+    set({
+      player: {
+        ...player,
+        life: {
+          ...player.life,
+          activeSkills: [...player.life.activeSkills, skillId]
+        }
+      }
+    })
+  },
+
+  deactivateLifeSkill: (skillId: string) => {
+    const { player } = get()
+    
+    set({
+      player: {
+        ...player,
+        life: {
+          ...player.life,
+          activeSkills: player.life.activeSkills.filter(id => id !== skillId)
+        }
+      }
+    })
+  },
+
+  practiceLifeSkill: (skillId: string) => {
+    const { player, resources } = get()
+    const skillIndex = player.life.skills.findIndex(s => s.id === skillId)
+    
+    if (skillIndex === -1) return
+    
+    const skill = player.life.skills[skillIndex]
+    const practiceGain = Math.floor(Math.random() * 10) + 5
+    
+    // 检查修炼资源
+    if (resources.healingHerbs < 1) return
+    
+    const newExperience = skill.experience + practiceGain
+    const experienceToNext = skill.level * 50
+    
+    let newLevel = skill.level
+    let finalExperience = newExperience
+    
+    if (newExperience >= experienceToNext) {
+      newLevel += 1
+      finalExperience = newExperience - experienceToNext
+    }
+    
+    const updatedSkills = [...player.life.skills]
+    updatedSkills[skillIndex] = {
+      ...skill,
+      experience: finalExperience,
+      level: newLevel
+    }
+    
+    set({
+      player: {
+        ...player,
+        life: {
+          ...player.life,
+          skills: updatedSkills
+        }
+      },
+      resources: {
+        ...resources,
+        healingHerbs: resources.healingHerbs - 1
+      }
+    })
+  },
+
+  getLifeSkillById: (skillId: string) => {
+    return get().availableLifeSkills.find(skill => skill.id === skillId)
+  },
+
+  getPlayerLifeSkills: () => {
+    return get().player.life.skills
+  },
+
+  getActiveLifeSkills: () => {
+    const { player } = get()
+    return player.life.skills.filter(skill => 
+      player.life.activeSkills.includes(skill.id)
+    )
+  },
+
+  getLifeRecoveryBonus: () => {
+    const activeLifeSkills = get().getActiveLifeSkills()
+    
+    let recoveryRate = 1
+    let maxLifeBonus = 0
+    
+    for (const skill of activeLifeSkills) {
+      if (skill.effects.recoveryRate) {
+        recoveryRate *= (1 + skill.effects.recoveryRate * skill.level * 0.1)
+      }
+      if (skill.effects.maxLifeBonus) {
+        maxLifeBonus += skill.effects.maxLifeBonus * skill.level
+      }
+    }
+    
+    return { recoveryRate, maxLifeBonus }
   }
-})) 
+}))

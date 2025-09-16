@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useGameStore } from '../store/gameStore'
-import { Equipment, EquipmentRarity, rarityColors } from '../types/equipment'
-import { FiveElements, elementColors } from '../types/elements'
+import { Equipment, rarityColors } from '../types/equipment'
+import { elementColors } from '../types/elements'
 
 export const ShopInterface: React.FC = () => {
   const { 
@@ -202,4 +202,4 @@ export const ShopInterface: React.FC = () => {
       </div>
     </section>
   )
-} 
+}

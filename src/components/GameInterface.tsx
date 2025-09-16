@@ -6,6 +6,10 @@ import { EquipmentInterface } from './EquipmentInterface'
 import { ShopInterface } from './ShopInterface'
 import { QuestInterface } from './QuestInterface'
 import { SettingsInterface } from './SettingsInterface'
+import WarehouseInterface from './WarehouseInterface'
+import BodyCultivationInterface from './BodyCultivationInterface'
+import InternalEnergyInterface from './InternalEnergyInterface'
+import LifeInterface from './LifeInterface'
 import { Link } from 'react-router-dom'
 import '../scrollbar.css' // 修正CSS导入路径
 
@@ -77,11 +81,13 @@ export const GameInterface: React.FC = () => {
     startAutoCultivation, 
     stopAutoCultivation, 
     cultivate,
-    getEquipmentBonus 
+    getEquipmentBonus,
+    getBodyAttributeBonus 
   } = useGameStore()
 
-  // 获取装备加成
+  // 获取装备加成和体修加成
   const equipmentBonus = getEquipmentBonus()
+  const bodyAttributeBonus = getBodyAttributeBonus()
   
   // 当前选中的导航项
   const [activeSection, setActiveSection] = useState<string>('battle')
@@ -92,17 +98,17 @@ export const GameInterface: React.FC = () => {
       case 'shop':
         return <ShopInterface />;
       case 'warehouse':
-        return (
-          <div className="bg-gray-800 p-4 rounded-lg">
-            <h2 className="text-xl mb-4">仓库</h2>
-            <p className="text-gray-400">存放您的道具、装备和物品的地方。</p>
-            <div className="mt-4 text-gray-400">此功能正在开发中...</div>
-          </div>
-        );
+        return <WarehouseInterface />;
       case 'sect':
         return <SectInterface />;
       case 'technique':
         return <TechniqueInterface />;
+      case 'body':
+        return <BodyCultivationInterface />;
+      case 'power':
+        return <InternalEnergyInterface />;
+      case 'life':
+        return <LifeInterface />;
       case 'equipment':
         return <EquipmentInterface />;
       case 'battle':
@@ -198,24 +204,40 @@ export const GameInterface: React.FC = () => {
         <div className="flex space-x-4">
           <div>
             <div className="text-xs text-gray-400">攻击</div>
-            <div className="text-sm font-bold">{player.attack} <span className="text-red-400 text-xs">(+{equipmentBonus.attack})</span></div>
+            <div className="text-sm font-bold">
+              {player.attack} 
+              <span className="text-red-400 text-xs">(装备+{equipmentBonus.attack})</span>
+              {bodyAttributeBonus.strength > 0 && <span className="text-orange-400 text-xs">(体修+{bodyAttributeBonus.strength})</span>}
+            </div>
           </div>
           <div>
             <div className="text-xs text-gray-400">防御</div>
-            <div className="text-sm font-bold">{player.defense} <span className="text-blue-400 text-xs">(+{equipmentBonus.defense})</span></div>
+            <div className="text-sm font-bold">
+              {player.defense} 
+              <span className="text-blue-400 text-xs">(装备+{equipmentBonus.defense})</span>
+              {bodyAttributeBonus.constitution > 0 && <span className="text-orange-400 text-xs">(体修+{bodyAttributeBonus.constitution})</span>}
+            </div>
           </div>
           <div>
             <div className="text-xs text-gray-400">速度</div>
-            <div className="text-sm font-bold">{player.speed} <span className="text-green-400 text-xs">(+{equipmentBonus.speed})</span></div>
+            <div className="text-sm font-bold">
+              {player.speed} 
+              <span className="text-green-400 text-xs">(装备+{equipmentBonus.speed})</span>
+              {bodyAttributeBonus.agility > 0 && <span className="text-orange-400 text-xs">(体修+{bodyAttributeBonus.agility})</span>}
+            </div>
           </div>
           <div>
             <div className="text-xs text-gray-400">生命</div>
-            <div className="text-sm font-bold">{player.hp}/{player.maxHp} <span className="text-purple-400 text-xs">(+{equipmentBonus.maxHp})</span></div>
+            <div className="text-sm font-bold">
+              {player.hp}/{player.maxHp} 
+              <span className="text-purple-400 text-xs">(装备+{equipmentBonus.maxHp})</span>
+              {bodyAttributeBonus.endurance > 0 && <span className="text-orange-400 text-xs">(体修+{bodyAttributeBonus.endurance * 10})</span>}
+            </div>
           </div>
         </div>
         
         {/* 资源信息 */}
-        <div className="flex space-x-4">
+        <div className="flex space-x-3">
           <div className="text-center">
             <div className="text-amber-400 font-bold">{resources.spiritStones}</div>
             <div className="text-xs text-gray-400">灵石</div>
@@ -227,6 +249,30 @@ export const GameInterface: React.FC = () => {
           <div className="text-center">
             <div className="text-blue-400 font-bold">{resources.artifacts}</div>
             <div className="text-xs text-gray-400">法器</div>
+          </div>
+          <div className="text-center">
+            <div className="text-orange-400 font-bold">{resources.bodyMedicines}</div>
+            <div className="text-xs text-gray-400">体修丹</div>
+          </div>
+          <div className="text-center">
+            <div className="text-red-400 font-bold">{resources.strengthOres}</div>
+            <div className="text-xs text-gray-400">力量矿</div>
+          </div>
+          <div className="text-center">
+            <div className="text-purple-400 font-bold">{resources.bodyTempering}</div>
+            <div className="text-xs text-gray-400">炼体材料</div>
+          </div>
+          <div className="text-center">
+            <div className="text-cyan-400 font-bold">{resources.internalElixirs}</div>
+            <div className="text-xs text-gray-400">内力丹</div>
+          </div>
+          <div className="text-center">
+            <div className="text-indigo-400 font-bold">{resources.meridianStones}</div>
+            <div className="text-xs text-gray-400">经脉石</div>
+          </div>
+          <div className="text-center">
+            <div className="text-pink-400 font-bold">{resources.energyEssence}</div>
+            <div className="text-xs text-gray-400">能量精华</div>
           </div>
         </div>
         
@@ -311,4 +357,4 @@ export const GameInterface: React.FC = () => {
       </main>
     </div>
   )
-} 
+}

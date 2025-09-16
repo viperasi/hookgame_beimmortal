@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useGameStore } from '../store/gameStore'
 import { useTheme } from '../contexts/ThemeContext'
 
 // 定义设置选项类型
@@ -208,4 +207,4 @@ export const SettingsInterface: React.FC = () => {
       </div>
     </div>
   );
-}; 
+};
