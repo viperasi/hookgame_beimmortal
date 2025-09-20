@@ -13,7 +13,16 @@ export const ShopInterface: React.FC = () => {
   } = useGameStore()
   
   const [shopItems, setShopItems] = useState<Equipment[]>([])
-  const [selectedTab, setSelectedTab] = useState<'weapons' | 'armors' | 'accessories'>('weapons')
+  
+  // 体修资源商店数据
+  const bodyResourceItems = [
+    { id: 'bodyTempering', name: '淬体丹', price: 50, description: '提升体质的基础丹药' },
+    { id: 'strengthOres', name: '力量矿石', price: 80, description: '蕴含纯净力量的矿石' },
+    { id: 'agilityHerbs', name: '敏捷草药', price: 60, description: '增强身体敏捷性的珍贵草药' },
+    { id: 'enduranceElixirs', name: '耐力灵液', price: 100, description: '恢复和增强耐力的神奇灵液' },
+    { id: 'bodyMedicines', name: '体修丹药', price: 120, description: '专门用于体修的高级丹药' }
+  ]
+  const [selectedTab, setSelectedTab] = useState<'weapons' | 'armors' | 'accessories' | 'resources'>('weapons')
   
   // 根据玩家等级展示商店可购买物品
   useEffect(() => {
@@ -73,8 +82,14 @@ export const ShopInterface: React.FC = () => {
       return
     }
     
-    // 添加到背包并扣除灵石
-    addItemToInventory('equipment', equipment.id, 1)
+    // 优先添加到仓库，如果仓库满了则添加到背包
+    const warehouseResult = useGameStore.getState().addItemToWarehouse('equipment', equipment.id, 1)
+    if (!warehouseResult.success && warehouseResult.message.includes('仓库已满')) {
+      addItemToInventory('equipment', equipment.id, 1)
+      alert('仓库已满，物品已添加到背包')
+    } else if (warehouseResult.success) {
+      alert('购买成功，物品已添加到仓库')
+    }
     
     // 更新灵石数量通过gameStore完成
     useGameStore.setState({
@@ -83,6 +98,26 @@ export const ShopInterface: React.FC = () => {
         spiritStones: resources.spiritStones - price
       }
     })
+  }
+  
+  // 购买体修资源
+  const handleBuyResource = (resourceItem: any) => {
+    if (resources.spiritStones < resourceItem.price) {
+      alert('灵石不足！')
+      return
+    }
+    
+    // 添加资源到gameStore
+    const currentAmount = (resources as any)[resourceItem.id] || 0
+    useGameStore.setState({
+      resources: {
+        ...resources,
+        [resourceItem.id]: currentAmount + 1,
+        spiritStones: resources.spiritStones - resourceItem.price
+      }
+    })
+    
+    alert(`购买成功！获得 ${resourceItem.name} x1`)
   }
   
   return (
@@ -94,7 +129,7 @@ export const ShopInterface: React.FC = () => {
         </div>
       </div>
       
-      <div className="mb-4 grid grid-cols-3 gap-2">
+      <div className="mb-4 grid grid-cols-4 gap-2">
         <button
           onClick={() => setSelectedTab('weapons')}
           className={`py-2 rounded-lg text-center ${
@@ -125,10 +160,55 @@ export const ShopInterface: React.FC = () => {
         >
           法宝
         </button>
+        <button
+          onClick={() => setSelectedTab('resources')}
+          className={`py-2 rounded-lg text-center ${
+            selectedTab === 'resources'
+              ? 'bg-blue-600 text-white'
+              : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+          }`}
+        >
+          体修资源
+        </button>
       </div>
       
       <div className="grid grid-cols-1 gap-4">
-        {filteredItems.length > 0 ? (
+        {selectedTab === 'resources' ? (
+          bodyResourceItems.map(item => (
+            <div key={item.id} className="bg-gray-900 rounded-lg p-3">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="text-lg font-bold text-green-400">
+                    {item.name}
+                  </h3>
+                  <p className="text-sm text-gray-400">{item.description}</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm text-gray-300">
+                    拥有: {(resources as any)[item.id] || 0}
+                  </div>
+                </div>
+              </div>
+              
+              <div className="mt-3 flex justify-between items-center">
+                <div className="text-yellow-400">
+                  价格: {item.price} 灵石
+                </div>
+                <button
+                  onClick={() => handleBuyResource(item)}
+                  disabled={resources.spiritStones < item.price}
+                  className={`px-4 py-1.5 rounded text-sm ${
+                    resources.spiritStones < item.price
+                      ? 'bg-red-800 text-gray-300 cursor-not-allowed'
+                      : 'bg-green-600 hover:bg-green-700 text-white'
+                  }`}
+                >
+                  {resources.spiritStones < item.price ? '灵石不足' : '购买'}
+                </button>
+              </div>
+            </div>
+          ))
+        ) : filteredItems.length > 0 ? (
           filteredItems.map(item => (
             <div key={item.id} className="bg-gray-900 rounded-lg p-3">
               <div className="flex justify-between items-center">
@@ -196,7 +276,7 @@ export const ShopInterface: React.FC = () => {
           ))
         ) : (
           <p className="text-center text-gray-400 py-4">
-            暂无适合的{selectedTab === 'weapons' ? '武器' : selectedTab === 'armors' ? '防具' : '法宝'}
+            暂无适合的{selectedTab === 'weapons' ? '武器' : selectedTab === 'armors' ? '防具' : selectedTab === 'accessories' ? '法宝' : '体修资源'}
           </p>
         )}
       </div>

@@ -11,10 +11,15 @@ import {
   WarehouseItemDetail, 
   WarehouseCategory,
   WarehouseSortType,
-  WarehouseSortOrder,
+
   DEFAULT_WAREHOUSE_STATE,
-  WAREHOUSE_EXPANSIONS
+  WAREHOUSE_EXPANSIONS,
+  WarehouseOperationType,
+  BatchOperationConfig,
+  WarehouseOperationResult
 } from '../types/warehouse'
+import { useAlchemyStore } from './alchemyStore'
+import { useForgingStore } from './forgingStore'
 import {
   BodyCultivationState,
   BodyCultivationRealm,
@@ -24,10 +29,11 @@ import {
 } from '../types/bodyCultivation'
 import {
   PlayerAchievement,
-  AchievementState,
-  BODY_CULTIVATION_ACHIEVEMENTS,
   DEFAULT_ACHIEVEMENT_STATE
 } from '../types/achievement'
+import {
+  BODY_CULTIVATION_ACHIEVEMENTS
+} from '../types/bodyCultivation'
 import {
   InternalEnergyState,
   InternalTechnique
@@ -70,7 +76,10 @@ interface Player {
   // 生命系统相关属性
   life: LifeState
   // 成就相关属性
-  achievements: AchievementState
+  achievements: {
+    playerAchievements: PlayerAchievement[]
+    unclaimedCount: number
+  }
   titles: string[] // 已获得的称号列表
   currentTitle: string | null // 当前使用的称号
 }
@@ -90,6 +99,7 @@ export interface GameState {
     spiritStones: number
     herbs: number
     artifacts: number
+    minerals: number // 矿物
     // 体修专用资源
     bodyMedicines: number // 体修丹药
     strengthOres: number // 力量矿石
@@ -97,6 +107,8 @@ export interface GameState {
     agilityElixirs: number // 敏捷灵液
     enduranceStones: number // 耐力宝石
     bodyTempering: number // 炼体材料
+    boneStrengthening: number // 强骨丹
+    bloodRefining: number // 炼血丹
     // 内力专用资源
     internalElixirs: number // 内力丹药
     meridianStones: number // 经脉宝石
@@ -105,6 +117,18 @@ export interface GameState {
     // 生命系统专用资源
     healingHerbs: number // 治疗草药
     lifeEssence: number // 生命精华
+    // 生火系统专用资源
+    wood: number // 木材
+    coal: number // 煤炭
+    charcoal: number // 木炭
+    spiritualWood: number // 灵木
+    fireStones: number // 火石
+    oilFuel: number // 燃油
+    spiritualCoal: number // 灵煤
+    dragonFire: number // 龙火精华
+    // 锻造系统专用资源
+    iron_ore: number // 铁矿石
+    leather: number // 皮革
   }
   inventory: InventoryItem[]
   warehouse: WarehouseState
@@ -130,6 +154,11 @@ export interface GameState {
   stopAutoCultivation: () => void
   cultivate: () => void
   addExperience: (amount: number) => void
+  addSpiritStones: (amount: number) => void
+  // 生火系统燃料管理方法
+  addFuel: (fuelType: keyof Pick<GameState['resources'], 'wood' | 'coal' | 'charcoal' | 'spiritualWood' | 'fireStones' | 'oilFuel' | 'spiritualCoal' | 'dragonFire'>, amount: number) => void
+  consumeFuel: (fuelType: keyof Pick<GameState['resources'], 'wood' | 'coal' | 'charcoal' | 'spiritualWood' | 'fireStones' | 'oilFuel' | 'spiritualCoal' | 'dragonFire'>, amount: number) => boolean
+  getFuelAmount: (fuelType: keyof Pick<GameState['resources'], 'wood' | 'coal' | 'charcoal' | 'spiritualWood' | 'fireStones' | 'oilFuel' | 'spiritualCoal' | 'dragonFire'>) => number
   levelUp: () => void
   joinSect: (sectId: string) => void
   leaveSect: () => void
@@ -160,13 +189,30 @@ export interface GameState {
   // 仓库相关操作
   getWarehouseItems: () => WarehouseItemDetail[]
   getFilteredWarehouseItems: () => WarehouseItemDetail[]
-  storeItemToWarehouse: (inventoryItemId: string, quantity?: number) => boolean
-  retrieveItemFromWarehouse: (warehouseItemId: string, quantity?: number) => boolean
+  storeItemToWarehouse: (inventoryItemId: string, quantity?: number) => WarehouseOperationResult
+  addItemToWarehouse: (type: string, itemId: string, quantity: number) => WarehouseOperationResult
+  retrieveItemFromWarehouse: (warehouseItemId: string, quantity?: number) => WarehouseOperationResult
   updateWarehouseFilter: (filter: Partial<WarehouseFilter>) => void
-  expandWarehouse: () => boolean
+  expandWarehouse: () => WarehouseOperationResult
   getWarehouseCapacity: () => { used: number, total: number }
-  selectWarehouseItem: (item: WarehouseItemDetail | null) => void
+  selectWarehouseItems: (itemIds: string[]) => void
   sortWarehouseItems: () => void
+  // 新增高级功能
+  batchOperation: (config: BatchOperationConfig) => WarehouseOperationResult
+  autoStackItems: () => WarehouseOperationResult
+  autoSortItems: () => void
+  toggleFavoriteItem: (itemId: string) => void
+  updateWarehouseStats: () => void
+  searchWarehouseItems: (query: string) => WarehouseItemDetail[]
+  getWarehouseItemsByCategory: (category: WarehouseCategory) => WarehouseItemDetail[]
+  getWarehouseItemsByRarity: (rarity: string) => WarehouseItemDetail[]
+  setWarehouseViewMode: (mode: 'grid' | 'list') => void
+  setWarehousePage: (page: number) => void
+  // 辅助方法
+  getInventoryItemCount: (itemId: string) => number
+  getWarehouseItemCount: (type: string, itemId: string) => number
+  getWarehouseItemId: (type: string, itemId: string) => string | null
+  getInventoryItemId: (itemId: string) => string | null
   // 任务相关操作
   refreshQuests: () => void
   acceptQuest: (questId: string) => void
@@ -291,6 +337,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     spiritStones: 100, // 初始灵石增加到100
     herbs: 0,
     artifacts: 0,
+    minerals: 20, // 初始矿物
     // 体修专用资源初始值
     bodyMedicines: 10, // 初始体修丹药
     strengthOres: 5, // 初始力量矿石
@@ -298,6 +345,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     agilityElixirs: 5, // 初始敏捷灵液
     enduranceStones: 5, // 初始耐力宝石
     bodyTempering: 20, // 初始炼体材料
+    boneStrengthening: 5, // 初始强骨丹
+    bloodRefining: 5, // 初始炼血丹
     // 内力专用资源初始值
     internalElixirs: 15, // 初始内力丹药
     meridianStones: 8, // 初始经脉宝石
@@ -305,7 +354,19 @@ export const useGameStore = create<GameState>((set, get) => ({
     cultivationManuals: 3, // 初始修炼手册
     // 生命系统专用资源初始值
     healingHerbs: 20, // 初始治疗草药
-    lifeEssence: 10 // 初始生命精华
+    lifeEssence: 10, // 初始生命精华
+    // 生火系统专用资源初始值
+    wood: 50, // 初始木材
+    coal: 20, // 初始煤炭
+    charcoal: 10, // 初始木炭
+    spiritualWood: 5, // 初始灵木
+    fireStones: 15, // 初始火石
+    oilFuel: 8, // 初始燃油
+    spiritualCoal: 3, // 初始灵煤
+    dragonFire: 1, // 初始龙火精华
+    // 锻造系统专用资源初始值
+    iron_ore: 15, // 初始铁矿石
+    leather: 8 // 初始皮革
   },
   inventory: [
     // 初始装备
@@ -430,6 +491,45 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
       })
     }
+  },
+
+  // 生火系统燃料管理方法
+  addFuel: (fuelType: keyof Pick<GameState['resources'], 'wood' | 'coal' | 'charcoal' | 'spiritualWood' | 'fireStones' | 'oilFuel' | 'spiritualCoal' | 'dragonFire'>, amount: number) => {
+    const { resources } = get()
+    set({
+      resources: {
+        ...resources,
+        [fuelType]: resources[fuelType] + amount
+      }
+    })
+  },
+
+  consumeFuel: (fuelType: keyof Pick<GameState['resources'], 'wood' | 'coal' | 'charcoal' | 'spiritualWood' | 'fireStones' | 'oilFuel' | 'spiritualCoal' | 'dragonFire'>, amount: number): boolean => {
+    const { resources } = get()
+    if (resources[fuelType] >= amount) {
+      set({
+        resources: {
+          ...resources,
+          [fuelType]: resources[fuelType] - amount
+        }
+      })
+      return true
+    }
+    return false
+  },
+
+  getFuelAmount: (fuelType: keyof Pick<GameState['resources'], 'wood' | 'coal' | 'charcoal' | 'spiritualWood' | 'fireStones' | 'oilFuel' | 'spiritualCoal' | 'dragonFire'>): number => {
+    return get().resources[fuelType]
+  },
+
+  addSpiritStones: (amount: number) => {
+    const { resources } = get()
+    set({
+      resources: {
+        ...resources,
+        spiritStones: resources.spiritStones + amount
+      }
+    })
   },
 
   levelUp: () => {
@@ -980,6 +1080,25 @@ export const useGameStore = create<GameState>((set, get) => ({
         quest.reward.itemQuantity
       )
     }
+
+    // 触发成就检查
+    import('./achievementStore').then(({ useAchievementStore }) => {
+      const achievementStore = useAchievementStore.getState()
+      
+      // 更新任务相关成就进度
+      achievementStore.updateAchievementProgress('quest_complete_1', 1) // 完成1个任务
+      achievementStore.updateAchievementProgress('quest_complete_10', 1) // 完成10个任务
+      achievementStore.updateAchievementProgress('quest_complete_50', 1) // 完成50个任务
+      
+      // 根据任务难度更新成就
+      if (quest.difficulty === 'hard') {
+        achievementStore.updateAchievementProgress('quest_hard_complete', 1)
+      }
+      if (quest.difficulty === 'nightmare') {
+        achievementStore.updateAchievementProgress('quest_nightmare_complete', 1)
+      }
+    })
+
   },
   
   updateQuestProgress: (questId: string, progress: number) => {
@@ -1021,12 +1140,21 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
       
       return {
+        id: item.id,
         inventoryItem: item,
         name,
         description,
         icon: '📦',
-        rarity,
-        category: item.type as any
+        rarity: rarity.toString(),
+        quantity: item.quantity,
+        type: item.type as any,
+        category: item.type as any,
+        maxStack: 999,
+        value: 1,
+        tradeable: true,
+        consumable: item.type === 'consumable',
+        stackable: true,
+        sellable: true
       } as WarehouseItemDetail
     })
   },
@@ -1040,24 +1168,23 @@ export const useGameStore = create<GameState>((set, get) => ({
     // 分类筛选
     if (warehouse.filter.category !== 'all') {
       filteredItems = filteredItems.filter(item => {
-        if (warehouse.filter.category === 'equipment') return item.inventoryItem.type === 'equipment'
-        if (warehouse.filter.category === 'consumable') return item.inventoryItem.type === 'consumable'
-        if (warehouse.filter.category === 'material') return item.inventoryItem.type === 'material'
+        if (warehouse.filter.category === 'equipment') return item.inventoryItem?.type === 'equipment'
+        if (warehouse.filter.category === 'consumable') return item.inventoryItem?.type === 'consumable'
+        if (warehouse.filter.category === 'material') return item.inventoryItem?.type === 'material'
         return true
       })
     }
     
     // 稀有度筛选
-    if (warehouse.filter.minRarity !== undefined) {
-      filteredItems = filteredItems.filter(item => (item.rarity || 0) >= warehouse.filter.minRarity!)
-    }
-    if (warehouse.filter.maxRarity !== undefined) {
-      filteredItems = filteredItems.filter(item => (item.rarity || 0) <= warehouse.filter.maxRarity!)
+    if (warehouse.filter.rarity && warehouse.filter.rarity.length > 0) {
+      filteredItems = filteredItems.filter(item => 
+        warehouse.filter.rarity!.includes(item.rarity || 'common')
+      )
     }
     
     // 搜索筛选
-    if (warehouse.filter.searchText) {
-      const searchText = warehouse.filter.searchText.toLowerCase()
+    if (warehouse.filter.search) {
+      const searchText = warehouse.filter.search.toLowerCase()
       filteredItems = filteredItems.filter(item => 
         item.name.toLowerCase().includes(searchText) ||
         item.description.toLowerCase().includes(searchText)
@@ -1068,19 +1195,23 @@ export const useGameStore = create<GameState>((set, get) => ({
     filteredItems.sort((a, b) => {
       let comparison = 0
       
-      switch (warehouse.filter.sortType) {
+      switch (warehouse.filter.sortBy) {
         case 'name':
           comparison = a.name.localeCompare(b.name)
           break
         case 'type':
-          comparison = a.inventoryItem.type.localeCompare(b.inventoryItem.type)
+          comparison = (a.inventoryItem?.type || '').localeCompare(b.inventoryItem?.type || '')
           break
         case 'quantity':
-          comparison = a.inventoryItem.quantity - b.inventoryItem.quantity
+          comparison = (a.inventoryItem?.quantity || 0) - (b.inventoryItem?.quantity || 0)
           break
-        case 'rarity':
-          comparison = (a.rarity || 0) - (b.rarity || 0)
+        case 'rarity': {
+          const rarityOrder = { 'common': 0, 'uncommon': 1, 'rare': 2, 'epic': 3, 'legendary': 4 }
+          const aRarity = rarityOrder[a.rarity as keyof typeof rarityOrder] || 0
+          const bRarity = rarityOrder[b.rarity as keyof typeof rarityOrder] || 0
+          comparison = aRarity - bRarity
           break
+        }
         default:
           comparison = 0
       }
@@ -1091,81 +1222,214 @@ export const useGameStore = create<GameState>((set, get) => ({
     return filteredItems
   },
 
-  storeItemToWarehouse: (inventoryItemId: string, quantity?: number) => {
-    const { inventory, warehouseItems } = get()
+  storeItemToWarehouse: (inventoryItemId: string, quantity?: number): WarehouseOperationResult => {
+    const { inventory, warehouse } = get()
     const inventoryItem = inventory.find(item => item.id === inventoryItemId)
     
-    if (!inventoryItem) return false
+    if (!inventoryItem) {
+      return { success: false, message: '物品不存在' }
+    }
     
     const storeQuantity = quantity || inventoryItem.quantity
-    if (storeQuantity > inventoryItem.quantity) return false
+    if (storeQuantity > inventoryItem.quantity) {
+      return { success: false, message: '存储数量超过拥有数量' }
+    }
     
     // 检查仓库容量
     const currentCapacity = get().getWarehouseCapacity()
-    if (currentCapacity.used >= currentCapacity.total) return false
+    if (currentCapacity.used >= currentCapacity.total) {
+      return { success: false, message: '仓库容量不足' }
+    }
     
     // 查找仓库中是否已有相同物品
-    const existingWarehouseItem = warehouseItems.find(item => 
-      item.type === inventoryItem.type && item.itemId === inventoryItem.itemId
+    const existingWarehouseItem = warehouse.items.find(item => 
+      item.inventoryItem && item.inventoryItem.type === inventoryItem.type && item.inventoryItem.itemId === inventoryItem.itemId
     )
     
     if (existingWarehouseItem) {
       // 增加数量
       set({
-        warehouseItems: warehouseItems.map(item => 
-          item.id === existingWarehouseItem.id
-            ? { ...item, quantity: item.quantity + storeQuantity }
-            : item
-        )
+        warehouse: {
+          ...warehouse,
+          items: warehouse.items.map(item => 
+            item.id === existingWarehouseItem.id
+              ? { ...item, quantity: item.quantity + storeQuantity }
+              : item
+          ),
+          lastUpdated: Date.now()
+        }
       })
     } else {
       // 添加新物品
-      const newWarehouseItem: InventoryItem = {
+      const newWarehouseItem: WarehouseItemDetail = {
         id: `warehouse_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        type: inventoryItem.type,
-        itemId: inventoryItem.itemId,
-        quantity: storeQuantity
+        name: inventoryItem.itemId || '未知物品',
+        type: 'material' as any,
+        category: 'material' as any,
+        rarity: 'common',
+        quantity: storeQuantity,
+        maxStack: 999,
+        description: '',
+        value: 1,
+        tradeable: true,
+        consumable: false,
+        stackable: true,
+        sellable: true,
+        inventoryItem: inventoryItem,
+        equipment: inventoryItem.type === 'equipment' ? inventoryItem as any : undefined
       }
       
       set({
-        warehouseItems: [...warehouseItems, newWarehouseItem]
+        warehouse: {
+          ...warehouse,
+          items: [...warehouse.items, newWarehouseItem],
+          usedSlots: warehouse.usedSlots + 1,
+          lastUpdated: Date.now()
+        }
       })
     }
     
     // 从背包中移除物品
     get().removeItemFromInventory(inventoryItemId, storeQuantity)
     
-    return true
+    // 更新统计信息
+    get().updateWarehouseStats()
+    
+    return { 
+      success: true, 
+      message: `成功存储 ${storeQuantity} 个 ${inventoryItem.itemId || '物品'}`
+    }
   },
 
-  retrieveItemFromWarehouse: (warehouseItemId: string, quantity?: number) => {
-    const { warehouseItems } = get()
-    const warehouseItem = warehouseItems.find(item => item.id === warehouseItemId)
+  addItemToWarehouse: (type: string, itemId: string, quantity: number): WarehouseOperationResult => {
+    const { warehouse } = get()
     
-    if (!warehouseItem) return false
+    // 检查仓库容量
+    const currentCapacity = get().getWarehouseCapacity()
+    if (currentCapacity.used >= currentCapacity.total) {
+      return { success: false, message: '仓库容量不足' }
+    }
+    
+    // 查找仓库中是否已有相同物品
+    const existingWarehouseItem = warehouse.items.find(item => 
+      item.inventoryItem && item.inventoryItem.type === type && item.inventoryItem.itemId === itemId
+    )
+    
+    if (existingWarehouseItem) {
+      // 增加数量
+      set({
+        warehouse: {
+          ...warehouse,
+          items: warehouse.items.map(item => 
+            item.id === existingWarehouseItem.id
+              ? { ...item, quantity: item.quantity + quantity }
+              : item
+          ),
+          lastUpdated: Date.now()
+        }
+      })
+    } else {
+      // 创建新的仓库物品
+      const newInventoryItem = {
+        id: `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        type,
+        itemId,
+        name: itemId, // 简化处理，实际应该从物品数据库获取
+        quantity: 1,
+        stackable: true
+      }
+      
+      const newWarehouseItem: WarehouseItemDetail = {
+        id: `warehouse_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        name: itemId,
+        type: 'material' as any,
+        category: 'material' as any,
+        rarity: 'common',
+        quantity: quantity,
+        maxStack: 999,
+        description: '',
+        value: 1,
+        tradeable: true,
+        consumable: false,
+        stackable: true,
+        sellable: true,
+        inventoryItem: newInventoryItem as any
+      }
+      
+      set({
+        warehouse: {
+          ...warehouse,
+          items: [...warehouse.items, newWarehouseItem],
+          usedSlots: warehouse.usedSlots + 1,
+          lastUpdated: Date.now()
+        }
+      })
+    }
+    
+    // 更新统计信息
+    get().updateWarehouseStats()
+    
+    return { 
+      success: true, 
+      message: `成功添加 ${quantity} 个 ${itemId} 到仓库`
+    }
+  },
+
+  retrieveItemFromWarehouse: (warehouseItemId: string, quantity?: number): WarehouseOperationResult => {
+    const { warehouse } = get()
+    const warehouseItem = warehouse.items.find(item => item.id === warehouseItemId)
+    
+    if (!warehouseItem) {
+      return { success: false, message: '仓库中未找到该物品' }
+    }
     
     const retrieveQuantity = quantity || warehouseItem.quantity
-    if (retrieveQuantity > warehouseItem.quantity) return false
+    if (retrieveQuantity > warehouseItem.quantity) {
+      return { success: false, message: '取出数量超过仓库存储数量' }
+    }
+    
+    // 检查背包空间
+    const { inventory } = get()
+    if (inventory.length >= 50) { // 假设背包容量为50
+      return { success: false, message: '背包空间不足' }
+    }
     
     // 添加到背包
-    get().addItemToInventory(warehouseItem.type, warehouseItem.itemId, retrieveQuantity)
+    if (warehouseItem.inventoryItem) {
+      get().addItemToInventory(warehouseItem.inventoryItem.type, warehouseItem.inventoryItem.itemId, retrieveQuantity)
+    }
     
     // 从仓库中移除
     if (retrieveQuantity >= warehouseItem.quantity) {
       set({
-        warehouseItems: warehouseItems.filter(item => item.id !== warehouseItemId)
+        warehouse: {
+          ...warehouse,
+          items: warehouse.items.filter(item => item.id !== warehouseItemId),
+          usedSlots: warehouse.usedSlots - 1,
+          lastUpdated: Date.now()
+        }
       })
     } else {
       set({
-        warehouseItems: warehouseItems.map(item => 
-          item.id === warehouseItemId
-            ? { ...item, quantity: item.quantity - retrieveQuantity }
-            : item
-        )
+        warehouse: {
+          ...warehouse,
+          items: warehouse.items.map(item => 
+            item.id === warehouseItemId
+              ? { ...item, quantity: item.quantity - retrieveQuantity }
+              : item
+          ),
+          lastUpdated: Date.now()
+        }
       })
     }
     
-    return true
+    // 更新统计信息
+    get().updateWarehouseStats()
+    
+    return { 
+      success: true, 
+      message: `成功取出 ${retrieveQuantity} 个 ${warehouseItem.inventoryItem?.itemId || '物品'}`
+    }
   },
 
   updateWarehouseFilter: (filter: Partial<WarehouseFilter>) => {
@@ -1181,17 +1445,27 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
-  expandWarehouse: () => {
+  expandWarehouse: (): WarehouseOperationResult => {
     const { warehouse, resources } = get()
     const currentLevel = WAREHOUSE_EXPANSIONS.findIndex(exp => exp.capacity === warehouse.capacity) + 1
     const nextExpansion = WAREHOUSE_EXPANSIONS.find(exp => exp.level === currentLevel + 1)
     
-    if (!nextExpansion || resources.spiritStones < nextExpansion.cost) return false
+    if (!nextExpansion) {
+      return { success: false, message: '仓库已达到最大容量' }
+    }
+    
+    if (resources.spiritStones < nextExpansion.cost) {
+      return { 
+        success: false, 
+        message: `灵石不足，需要 ${nextExpansion.cost} 灵石`
+      }
+    }
     
     set({
       warehouse: {
         ...warehouse,
-        capacity: nextExpansion.capacity
+        capacity: nextExpansion.capacity,
+        lastUpdated: Date.now()
       },
       resources: {
         ...resources,
@@ -1199,7 +1473,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
     })
     
-    return true
+    return { 
+      success: true, 
+      message: `仓库扩展成功！容量提升至 ${nextExpansion.capacity}`
+    }
   },
 
   getWarehouseCapacity: () => {
@@ -1211,12 +1488,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  selectWarehouseItem: (item: WarehouseItemDetail | null) => {
+  selectWarehouseItems: (itemIds: string[]) => {
     const { warehouse } = get()
     set({
       warehouse: {
         ...warehouse,
-        selectedItem: item
+        selectedItems: itemIds
       }
     })
   },
@@ -1224,7 +1501,254 @@ export const useGameStore = create<GameState>((set, get) => ({
   sortWarehouseItems: () => {
     // 这个方法主要用于触发重新排序，实际排序逻辑在 getFilteredWarehouseItems 中
     const { warehouse } = get()
-    set({ warehouse: { ...warehouse } })
+    set({ warehouse: { ...warehouse, lastUpdated: Date.now() } })
+  },
+
+  // 批量操作
+  batchOperation: (config: BatchOperationConfig): WarehouseOperationResult => {
+    const { warehouse } = get()
+    const { type, itemIds } = config
+    
+    let successCount = 0
+    let failureCount = 0
+    const errors: string[] = []
+    
+    for (const itemId of itemIds) {
+      try {
+        switch (type) {
+          case WarehouseOperationType.Store: {
+            const storeResult = get().storeItemToWarehouse(itemId, 1)
+            if (storeResult.success) successCount++
+            else { failureCount++; errors.push(storeResult.message) }
+            break
+          }
+          case WarehouseOperationType.Retrieve: {
+            const retrieveResult = get().retrieveItemFromWarehouse(itemId, 1)
+            if (retrieveResult.success) successCount++
+            else { failureCount++; errors.push(retrieveResult.message) }
+            break
+          }
+          case WarehouseOperationType.Sell: {
+            // 删除物品逻辑
+            const itemToDelete = warehouse.items.find(item => item.id === itemId)
+            if (itemToDelete) {
+              set({
+                warehouse: {
+                  ...warehouse,
+                  items: warehouse.items.filter(item => item.id !== itemId),
+                  usedSlots: warehouse.usedSlots - 1,
+                  lastUpdated: Date.now()
+                }
+              })
+              successCount++
+            } else {
+              failureCount++
+              errors.push('物品不存在')
+            }
+            break
+          }
+        }
+      } catch (error) {
+        failureCount++
+        errors.push('操作失败')
+      }
+    }
+    
+    get().updateWarehouseStats()
+    
+    return {
+      success: successCount > 0,
+      message: `批量操作完成：成功 ${successCount} 个，失败 ${failureCount} 个`,
+      data: { successCount, failureCount, errors }
+    }
+  },
+
+  // 自动堆叠物品
+  autoStackItems: (): WarehouseOperationResult => {
+    const { warehouse } = get()
+    const stackableItems = new Map<string, WarehouseItemDetail[]>()
+    
+    // 按物品类型和ID分组
+    warehouse.items.forEach(item => {
+      if (item.inventoryItem && item.stackable) {
+        const key = `${item.inventoryItem.type}_${item.inventoryItem.itemId}`
+        if (!stackableItems.has(key)) {
+          stackableItems.set(key, [])
+        }
+        stackableItems.get(key)!.push(item)
+      }
+    })
+    
+    let stackedCount = 0
+    const newItems: WarehouseItemDetail[] = []
+    
+    // 处理每组可堆叠物品
+    stackableItems.forEach((items) => {
+      if (items.length > 1) {
+        // 合并为一个物品
+        const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0)
+        const mergedItem = {
+          ...items[0],
+          quantity: totalQuantity
+        }
+        newItems.push(mergedItem)
+        stackedCount += items.length - 1
+      } else {
+        newItems.push(items[0])
+      }
+    })
+    
+    // 添加不可堆叠的物品
+    warehouse.items.forEach(item => {
+      if (item.inventoryItem && !item.stackable) {
+        newItems.push(item)
+      }
+    })
+    
+    set({
+      warehouse: {
+        ...warehouse,
+        items: newItems,
+        usedSlots: newItems.length,
+        lastUpdated: Date.now()
+      }
+    })
+    
+    get().updateWarehouseStats()
+    
+    return {
+      success: true,
+      message: `自动堆叠完成，合并了 ${stackedCount} 个物品`
+    }
+  },
+
+  // 自动排序
+  autoSortItems: () => {
+    const { warehouse } = get()
+    if (!warehouse.autoSort) return
+    
+    const sortedItems = [...warehouse.items].sort((a, b) => {
+      // 按分类排序
+      const categoryA = a.inventoryItem?.type || ''
+      const categoryB = b.inventoryItem?.type || ''
+      const categoryComparison = categoryA.localeCompare(categoryB)
+      if (categoryComparison !== 0) return categoryComparison
+      
+      // 按稀有度排序
+      const rarityA = a.rarity || 'common'
+      const rarityB = b.rarity || 'common'
+      const rarityComparison = rarityA.localeCompare(rarityB)
+      if (rarityComparison !== 0) return rarityComparison
+      
+      // 按物品ID排序
+      return a.inventoryItem?.itemId.localeCompare(b.inventoryItem?.itemId || '') || 0
+    })
+    
+    set({
+      warehouse: {
+        ...warehouse,
+        items: sortedItems,
+        lastUpdated: Date.now()
+      }
+    })
+  },
+
+  // 切换收藏状态
+  toggleFavoriteItem: (itemId: string) => {
+    const { warehouse } = get()
+    const favorites = warehouse.favorites || []
+    const isFavorite = favorites.includes(itemId)
+    
+    set({
+      warehouse: {
+        ...warehouse,
+        favorites: isFavorite 
+          ? favorites.filter(id => id !== itemId)
+          : [...favorites, itemId]
+      }
+    })
+  },
+
+  // 更新仓库统计信息
+  updateWarehouseStats: () => {
+    const { warehouse } = get()
+    const stats = {
+      totalValue: 0,
+      totalWeight: 0,
+      itemsByCategory: {} as Record<WarehouseCategory, number>,
+      itemsByRarity: {} as Record<string, number>
+    }
+    
+    warehouse.items.forEach(item => {
+      if (item.inventoryItem) {
+        // 简化统计，只计算基本信息
+        stats.totalValue += item.quantity * 10 // 默认价值
+        stats.totalWeight += item.quantity * 1 // 默认重量
+        
+        const category = item.inventoryItem.type as WarehouseCategory
+        stats.itemsByCategory[category] = (stats.itemsByCategory[category] || 0) + item.quantity
+        
+        const rarity = item.rarity || 'common'
+        stats.itemsByRarity[rarity] = (stats.itemsByRarity[rarity] || 0) + item.quantity
+      }
+    })
+    
+    set({
+      warehouse: {
+        ...warehouse,
+        stats
+      }
+    })
+  },
+
+  // 搜索仓库物品
+  searchWarehouseItems: (query: string): WarehouseItemDetail[] => {
+    const { warehouse } = get()
+    const searchLower = query.toLowerCase()
+    
+    return warehouse.items.filter(item => 
+      item.inventoryItem && item.inventoryItem.itemId.toLowerCase().includes(searchLower)
+    )
+  },
+
+  // 按分类获取物品
+  getWarehouseItemsByCategory: (category: WarehouseCategory): WarehouseItemDetail[] => {
+    const { warehouse } = get()
+    return warehouse.items.filter(item => item.inventoryItem && item.inventoryItem.type === category)
+  },
+
+  // 按稀有度获取物品
+  getWarehouseItemsByRarity: (rarity: string): WarehouseItemDetail[] => {
+    const { warehouse } = get()
+    return warehouse.items.filter(item => item.inventoryItem && item.rarity === rarity)
+  },
+
+  // 设置视图模式
+  setWarehouseViewMode: (mode: 'grid' | 'list') => {
+    const { warehouse } = get()
+    set({
+      warehouse: {
+        ...warehouse,
+        viewMode: mode
+      }
+    })
+  },
+
+  // 设置页码
+  setWarehousePage: (page: number) => {
+    const { warehouse } = get()
+    const totalItems = get().getFilteredWarehouseItems().length
+    const totalPages = Math.ceil(totalItems / warehouse.itemsPerPage)
+    
+    if (page >= 1 && page <= totalPages) {
+      set({
+        warehouse: {
+          ...warehouse,
+          currentPage: page,
+          totalPages
+        }
+      })
+    }
   },
 
   // 存档相关方法
@@ -1287,6 +1811,8 @@ export const useGameStore = create<GameState>((set, get) => ({
           realm: BodyCultivationRealm.MortalBody,
           experience: 0,
           maxExperience: 1000,
+          experienceToNext: 1000,
+          totalExperience: 0,
           attributes: {
             strength: 10,
             constitution: 10,
@@ -1301,9 +1827,15 @@ export const useGameStore = create<GameState>((set, get) => ({
             minerals: 0,
             bodyTempering: 0,
             boneStrengthening: 0,
-            bloodRefining: 0
+            bloodRefining: 0,
+            strengthOres: 0,
+            constitutionHerbs: 0,
+            agilityElixirs: 0,
+            enduranceStones: 0,
+            bodyMedicines: 0
           },
           achievements: [],
+          unlockedAchievements: [],
           isTraining: false,
           lastTrainingTime: 0
         },
@@ -1358,33 +1890,92 @@ export const useGameStore = create<GameState>((set, get) => ({
         spiritStones: 100,
         herbs: 50,
         artifacts: 0,
+        minerals: 20,
         bodyMedicines: 10,
         strengthOres: 5,
         constitutionHerbs: 5,
         agilityElixirs: 5,
         enduranceStones: 5,
         bodyTempering: 10,
+        boneStrengthening: 5,
+        bloodRefining: 5,
         internalElixirs: 10,
         meridianStones: 5,
         energyCrystals: 5,
         cultivationManuals: 3,
         healingHerbs: 20,
-        lifeEssence: 10
+        lifeEssence: 10,
+        // 燃料资源
+        wood: 20,
+        coal: 10,
+        charcoal: 5,
+        spiritualWood: 2,
+        fireStones: 15,
+        oilFuel: 8,
+        spiritualCoal: 3,
+        dragonFire: 1,
+        // 锻造材料
+        iron_ore: 15,
+        leather: 8
       },
       inventory: [],
       warehouse: {
-        capacity: 20,
-        usedSlots: 0,
-        filter: {
-          category: WarehouseCategory.All,
-          searchText: '',
-          sortType: WarehouseSortType.Name,
-          sortOrder: WarehouseSortOrder.Asc
-        },
-        selectedItem: null,
-        isExpanded: false
-      },
-      warehouseItems: [],
+    items: [],
+    capacity: 20,
+    usedSlots: 0,
+    filter: {
+      category: WarehouseCategory.All,
+      rarity: [],
+      search: '',
+      minLevel: undefined,
+      maxLevel: undefined,
+      minGrade: undefined,
+      maxGrade: undefined,
+      minQuality: undefined,
+      maxQuality: undefined,
+      tags: [],
+      sortBy: WarehouseSortType.Name,
+      sortOrder: 'asc',
+      showOnlyStackable: false,
+      showOnlyTradeable: false,
+      showOnlyConsumable: false,
+      showOnlyEquipment: false,
+      showOnlyEnhanceable: false,
+      showOnlyRepairable: false,
+      hasEffects: false,
+      hasSockets: false,
+      source: [],
+      dateRange: undefined
+    },
+    selectedItems: [],
+    isLoading: false,
+    error: undefined,
+    lastUpdated: Date.now(),
+    viewMode: 'grid',
+    itemsPerPage: 20,
+    currentPage: 1,
+    totalPages: 1,
+    autoSort: true,
+    autoStack: true,
+    showTooltips: true,
+    compactMode: false,
+    batchMode: false,
+    batchOperations: {
+      sell: false,
+      enhance: false,
+      repair: false,
+      stack: false
+    },
+    favorites: [],
+    recentlyUsed: [],
+    stats: {
+      totalValue: 0,
+      totalWeight: 0,
+      itemsByCategory: {} as Record<WarehouseCategory, number>,
+      itemsByRarity: {}
+    }
+  },
+  warehouseItems: [],
       sects: SECTS,
       availableTechniques: BASIC_TECHNIQUES,
       availableEquipments: BASIC_EQUIPMENTS,
@@ -1476,7 +2067,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     
     // 根据属性类型消耗不同资源
     let canTrain = false
-    let newResources = { ...resources }
+    const newResources = { ...resources }
     
     switch (attribute) {
       case 'strength':
@@ -1684,6 +2275,26 @@ export const useGameStore = create<GameState>((set, get) => ({
       
       // 检查成就
       get().checkAchievements()
+      
+      // 触发成就检查
+      import('./achievementStore').then(({ useAchievementStore }) => {
+        const achievementStore = useAchievementStore.getState()
+        
+        // 更新修炼相关成就进度
+        achievementStore.updateAchievementProgress('cultivation_breakthrough_1', 1) // 突破1次
+        achievementStore.updateAchievementProgress('cultivation_breakthrough_10', 1) // 突破10次
+        achievementStore.updateAchievementProgress('cultivation_breakthrough_50', 1) // 突破50次
+        
+        // 根据突破的境界更新特定成就
+        const newRealm = currentRealm + 1
+        if (newRealm >= 3) {
+          achievementStore.updateAchievementProgress('reach_high_realm', 1)
+        }
+        if (newRealm >= 5) {
+          achievementStore.updateAchievementProgress('reach_master_realm', 1)
+        }
+      })
+      
       return true
     } else {
       // 失败也消耗一半资源
@@ -1721,7 +2332,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   getBodyAttributeBonus: () => {
     const activeBodyTechniques = get().getActiveBodyTechniques()
     
-    let bonus: BodyAttributes = {
+    const bonus: BodyAttributes = {
       strength: 0,
       constitution: 0,
       agility: 0,
@@ -2010,11 +2621,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         case 'body_cultivation_expert':
           shouldUnlock = player.bodyCultivation.realm >= 5
           break
-        case 'perfect_body':
+        case 'perfect_body': {
           const attrs = player.bodyCultivation.attributes
           shouldUnlock = attrs.strength >= 100 && attrs.constitution >= 100 && 
                         attrs.agility >= 100 && attrs.endurance >= 100
           break
+        }
         case 'body_cultivation_master':
           shouldUnlock = player.bodyCultivation.realm >= 10
           break
@@ -2105,10 +2717,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         return Math.min(100, (player.bodyCultivation.techniques.length / 5) * 100)
       case 'body_cultivation_expert':
         return Math.min(100, (player.bodyCultivation.realm / 5) * 100)
-      case 'perfect_body':
+      case 'perfect_body': {
         const attrs = player.bodyCultivation.attributes
         const minAttr = Math.min(attrs.strength, attrs.constitution, attrs.agility, attrs.endurance)
         return Math.min(100, (minAttr / 100) * 100)
+      }
       case 'body_cultivation_master':
         return Math.min(100, (player.bodyCultivation.realm / 10) * 100)
       default:
@@ -2273,6 +2886,90 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
+  // 采矿技能集成
+  addMiningExperience: (amount: number) => {
+    const { player } = get()
+    const miningSkillIndex = player.life.skills.findIndex(s => s.id === 'mining')
+    
+    if (miningSkillIndex === -1) {
+      // 如果还没有采矿技能，自动添加
+      const miningSkill = {
+        id: 'mining',
+        name: '采矿',
+        description: '挖掘各种矿物的技能',
+        experience: amount,
+        level: 1,
+        requirements: { cultivation: 0 },
+        cost: { healingHerbs: 0 },
+        effects: {
+          miningSpeed: 0.1,
+          miningYield: 0.05
+        }
+      }
+      
+      set({
+        player: {
+          ...player,
+          life: {
+            ...player.life,
+            skills: [...player.life.skills, miningSkill]
+          }
+        }
+      })
+    } else {
+      // 增加采矿经验
+      const skill = player.life.skills[miningSkillIndex]
+      const newExperience = skill.experience + amount
+      const experienceToNext = skill.level * 100
+      
+      let newLevel = skill.level
+      let finalExperience = newExperience
+      
+      if (newExperience >= experienceToNext && skill.level < 100) {
+        newLevel += 1
+        finalExperience = newExperience - experienceToNext
+      }
+      
+      const updatedSkills = [...player.life.skills]
+      updatedSkills[miningSkillIndex] = {
+        ...skill,
+        experience: finalExperience,
+        level: newLevel,
+        effects: {
+          miningSpeed: newLevel * 0.1,
+          miningYield: newLevel * 0.05
+        }
+      }
+      
+      set({
+        player: {
+          ...player,
+          life: {
+            ...player.life,
+            skills: updatedSkills
+          }
+        }
+      })
+    }
+  },
+
+  getMiningSkillLevel: () => {
+    const { player } = get()
+    const miningSkill = player.life.skills.find(s => s.id === 'mining')
+    return miningSkill ? miningSkill.level : 0
+  },
+
+  getMiningSkillBonus: () => {
+    const { player } = get()
+    const miningSkill = player.life.skills.find(s => s.id === 'mining')
+    if (!miningSkill) return { speedBonus: 0, yieldBonus: 0 }
+    
+    return {
+      speedBonus: miningSkill.effects.miningSpeed || 0,
+      yieldBonus: miningSkill.effects.miningYield || 0
+    }
+  },
+
   activateLifeSkill: (skillId: string) => {
     const { player } = get()
     const skill = player.life.skills.find(s => s.id === skillId)
@@ -2383,5 +3080,142 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     
     return { recoveryRate, maxLifeBonus }
+  },
+
+  // 种植技能相关方法
+  gainLifeSkillExperience: (skillType: string, amount: number) => {
+    const { player } = get()
+    const skillIndex = player.life.skills.findIndex(s => s.id === skillType)
+    
+    if (skillIndex === -1) return
+    
+    const skill = player.life.skills[skillIndex]
+    const newExperience = skill.experience + amount
+    const experienceToNext = skill.level * 50
+    
+    let newLevel = skill.level
+    let finalExperience = newExperience
+    
+    if (newExperience >= experienceToNext) {
+      newLevel += 1
+      finalExperience = newExperience - experienceToNext
+    }
+    
+    const updatedSkills = [...player.life.skills]
+    updatedSkills[skillIndex] = {
+      ...skill,
+      experience: finalExperience,
+      level: newLevel
+    }
+    
+    set({
+      player: {
+        ...player,
+        life: {
+          ...player.life,
+          skills: updatedSkills
+        }
+      }
+    })
+  },
+
+  levelUpLifeSkill: (skillType: string) => {
+    const { player } = get()
+    const skillIndex = player.life.skills.findIndex(s => s.id === skillType)
+    
+    if (skillIndex === -1) return
+    
+    const skill = player.life.skills[skillIndex]
+    const updatedSkills = [...player.life.skills]
+    updatedSkills[skillIndex] = {
+      ...skill,
+      level: skill.level + 1,
+      experience: 0
+    }
+    
+    set({
+      player: {
+        ...player,
+        life: {
+          ...player.life,
+          skills: updatedSkills
+        }
+      }
+    })
+  },
+
+  getPlantingSkillLevel: () => {
+    const { player } = get()
+    const plantingSkill = player.life.skills.find(s => s.id === 'planting')
+    return plantingSkill ? plantingSkill.level : 0
+  },
+
+  getPlantingSkillBonus: () => {
+    const { player } = get()
+    const plantingSkill = player.life.skills.find(s => s.id === 'planting')
+    if (!plantingSkill) return { speedBonus: 0, yieldBonus: 0, qualityBonus: 0 }
+    
+    return {
+      speedBonus: plantingSkill.effects.growthSpeed || 0,
+      yieldBonus: plantingSkill.effects.harvestYield || 0,
+      qualityBonus: plantingSkill.effects.qualityBonus || 0
+    }
+  },
+
+  // 辅助方法实现
+  getInventoryItemCount: (itemId: string) => {
+    const { inventory } = get()
+    const item = inventory.find(i => i.itemId === itemId)
+    return item ? item.quantity : 0
+  },
+
+  getWarehouseItemCount: (type: string, itemId: string) => {
+    const { warehouse } = get()
+    const item = warehouse.items.find(i => 
+      i.inventoryItem && i.inventoryItem.type === type && i.inventoryItem.itemId === itemId
+    )
+    return item ? item.quantity : 0
+  },
+
+  getWarehouseItemId: (type: string, itemId: string) => {
+    const { warehouse } = get()
+    const item = warehouse.items.find(i => 
+      i.inventoryItem && i.inventoryItem.type === type && i.inventoryItem.itemId === itemId
+    )
+    return item ? item.id : null
+  },
+
+  getInventoryItemId: (itemId: string) => {
+    const { inventory } = get()
+    const item = inventory.find(i => i.itemId === itemId)
+    return item ? item.id : null
   }
 }))
+
+// 初始化炼丹系统
+const initializeAlchemySystem = () => {
+  const alchemyStore = useAlchemyStore.getState()
+  alchemyStore.initializeRecipes()
+  
+  // 添加初始炼丹材料到仓库
+  const gameStore = useGameStore.getState()
+  gameStore.addItemToWarehouse('alchemy_material', 'ginseng', 5)
+  gameStore.addItemToWarehouse('alchemy_material', 'lingzhi', 3)
+  gameStore.addItemToWarehouse('alchemy_material', 'iron_ore', 8)
+  gameStore.addItemToWarehouse('alchemy_material', 'moonstone', 2)
+  gameStore.addItemToWarehouse('alchemy_material', 'fire_essence', 3)
+  gameStore.addItemToWarehouse('alchemy_material', 'spirit_catalyst', 2)
+}
+
+// 初始化锻造系统
+const initializeForgingSystem = () => {
+  const forgingStore = useForgingStore.getState()
+  forgingStore.initializeRecipes()
+  // 添加初始材料
+  forgingStore.addMaterial('iron_ore', 10)
+  forgingStore.addMaterial('coal', 5)
+}
+
+// 在游戏启动时初始化系统
+initializeAlchemySystem()
+initializeForgingSystem()

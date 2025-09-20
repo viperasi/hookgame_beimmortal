@@ -1,231 +1,389 @@
-// 成就类型定义
-export interface Achievement {
-  id: string
-  name: string
-  description: string
-  category: AchievementCategory
-  type: AchievementType
-  target: number // 目标值
-  reward: AchievementReward
-  icon: string
-  rarity: AchievementRarity
+// 成就系统类型定义
+
+// 成就分类
+export type AchievementCategory = 
+  | 'cultivation' // 修炼
+  | 'combat' // 战斗
+  | 'crafting' // 制作
+  | 'exploration' // 探索
+  | 'social' // 社交
+  | 'collection' // 收集
+  | 'special'; // 特殊
+
+// 成就难度
+export type AchievementDifficulty = 
+  | 'easy' // 简单
+  | 'normal' // 普通
+  | 'hard' // 困难
+  | 'legendary' // 传说
+  | 'mythical'; // 神话
+
+// 成就稀有度
+export type AchievementRarity = 
+  | 'common' // 普通
+  | 'uncommon' // 不常见
+  | 'rare' // 稀有
+  | 'epic' // 史诗
+  | 'legendary'; // 传说
+
+// 成就状态
+export type AchievementStatus = 
+  | 'not_started' // 未开始
+  | 'in_progress' // 进行中
+  | 'completed' // 已完成
+  | 'rewarded'; // 已领奖
+
+// 条件类型
+export type ConditionType = 
+  | 'count' // 计数
+  | 'reach' // 达到
+  | 'collect' // 收集
+  | 'defeat' // 击败
+  | 'craft' // 制作
+  | 'explore' // 探索
+  | 'time' // 时间
+  | 'combo'; // 连击
+
+// 奖励类型
+export type RewardType = 
+  | 'experience' // 经验
+  | 'gold' // 金币
+  | 'item' // 物品
+  | 'title' // 称号
+  | 'badge' // 徽章
+  | 'privilege' // 特权
+  | 'unlock'; // 解锁
+
+// 成就条件
+export interface AchievementCondition {
+  id: string;
+  type: ConditionType;
+  target: string; // 目标对象
+  targetValue: number; // 目标数值
+  currentValue: number; // 当前数值
+  description: string;
+  isOptional: boolean; // 是否为可选条件
+  weight: number; // 条件权重
+  metadata: {
+    trackingKey: string; // 数据追踪键
+    aggregationType: 'sum' | 'max' | 'min' | 'count' | 'unique';
+    timeWindow?: number; // 时间窗口（毫秒）
+    resetPeriod?: 'daily' | 'weekly' | 'monthly' | 'never';
+  };
 }
 
-export interface PlayerAchievement {
-  id: string
-  progress: number // 当前进度
-  completed: boolean
-  completedAt?: number // 完成时间戳
-  claimed: boolean // 是否已领取奖励
-}
-
-export enum AchievementCategory {
-  BodyCultivation = 'body_cultivation', // 体修相关
-  SpiritCultivation = 'spirit_cultivation', // 气修相关
-  Combat = 'combat', // 战斗相关
-  Exploration = 'exploration', // 探索相关
-  Collection = 'collection', // 收集相关
-  Social = 'social' // 社交相关
-}
-
-export enum AchievementType {
-  Cumulative = 'cumulative', // 累计型（如总共修炼1000次）
-  Milestone = 'milestone', // 里程碑型（如达到某个境界）
-  Streak = 'streak', // 连续型（如连续修炼7天）
-  OneTime = 'one_time' // 一次性（如加入门派）
-}
-
-export enum AchievementRarity {
-  Common = 'common', // 普通
-  Rare = 'rare', // 稀有
-  Epic = 'epic', // 史诗
-  Legendary = 'legendary' // 传说
-}
-
+// 成就奖励
 export interface AchievementReward {
-  spiritStones?: number
-  bodyMedicines?: number
-  strengthOres?: number
-  constitutionHerbs?: number
-  agilityElixirs?: number
-  enduranceStones?: number
-  bodyTempering?: number
-  experience?: number
-  title?: string // 称号奖励
+  id: string;
+  type: RewardType;
+  rewardId: string; // 奖励物品ID
+  quantity: number;
+  isAutoGrant: boolean; // 是否自动发放
+  description: string;
+  rarity: AchievementRarity;
+  metadata: {
+    itemData?: object; // 物品数据
+    titleData?: {
+      name: string;
+      color: string;
+      effects: object;
+    };
+    privilegeData?: {
+      type: string;
+      duration: number;
+      effects: object;
+    };
+  };
 }
 
-// 体修成就列表
-export const BODY_CULTIVATION_ACHIEVEMENTS: Achievement[] = [
-  {
-    id: 'first_body_cultivation',
-    name: '初入体修',
-    description: '完成第一次体修修炼',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.OneTime,
-    target: 1,
-    reward: {
-      bodyMedicines: 5,
-      bodyTempering: 10
-    },
-    icon: '🏋️',
-    rarity: AchievementRarity.Common
-  },
-  {
-    id: 'body_cultivation_100',
-    name: '体修百次',
-    description: '累计进行100次体修修炼',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Cumulative,
-    target: 100,
-    reward: {
-      bodyMedicines: 20,
-      bodyTempering: 30,
-      experience: 500
-    },
-    icon: '💪',
-    rarity: AchievementRarity.Rare
-  },
-  {
-    id: 'first_body_breakthrough',
-    name: '肉身突破',
-    description: '完成第一次体修境界突破',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.OneTime,
-    target: 1,
-    reward: {
-      bodyMedicines: 15,
-      bodyTempering: 20,
-      title: '破境者'
-    },
-    icon: '⚡',
-    rarity: AchievementRarity.Rare
-  },
-  {
-    id: 'body_realm_5',
-    name: '肉身大成',
-    description: '体修境界达到第5重',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Milestone,
-    target: 5,
-    reward: {
-      bodyMedicines: 50,
-      bodyTempering: 50,
-      experience: 1000,
-      title: '体修大师'
-    },
-    icon: '🌟',
-    rarity: AchievementRarity.Epic
-  },
-  {
-    id: 'strength_master',
-    name: '力量大师',
-    description: '力量属性达到50点',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Milestone,
-    target: 50,
-    reward: {
-      strengthOres: 30,
-      bodyTempering: 20,
-      title: '力量大师'
-    },
-    icon: '🔥',
-    rarity: AchievementRarity.Epic
-  },
-  {
-    id: 'constitution_master',
-    name: '体质大师',
-    description: '体质属性达到50点',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Milestone,
-    target: 50,
-    reward: {
-      constitutionHerbs: 30,
-      bodyTempering: 20,
-      title: '体质大师'
-    },
-    icon: '🛡️',
-    rarity: AchievementRarity.Epic
-  },
-  {
-    id: 'agility_master',
-    name: '敏捷大师',
-    description: '敏捷属性达到50点',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Milestone,
-    target: 50,
-    reward: {
-      agilityElixirs: 30,
-      bodyTempering: 20,
-      title: '敏捷大师'
-    },
-    icon: '⚡',
-    rarity: AchievementRarity.Epic
-  },
-  {
-    id: 'endurance_master',
-    name: '耐力大师',
-    description: '耐力属性达到50点',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Milestone,
-    target: 50,
-    reward: {
-      enduranceStones: 30,
-      bodyTempering: 20,
-      title: '耐力大师'
-    },
-    icon: '🏃',
-    rarity: AchievementRarity.Epic
-  },
-  {
-    id: 'body_technique_master',
-    name: '功法大师',
-    description: '学会5种体修功法',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Cumulative,
-    target: 5,
-    reward: {
-      bodyMedicines: 30,
-      bodyTempering: 40,
-      experience: 800,
-      title: '功法大师'
-    },
-    icon: '📚',
-    rarity: AchievementRarity.Epic
-  },
-  {
-    id: 'perfect_body',
-    name: '完美肉身',
-    description: '所有体修属性都达到100点',
-    category: AchievementCategory.BodyCultivation,
-    type: AchievementType.Milestone,
-    target: 100,
-    reward: {
-      bodyMedicines: 100,
-      strengthOres: 50,
-      constitutionHerbs: 50,
-      agilityElixirs: 50,
-      enduranceStones: 50,
-      bodyTempering: 100,
-      experience: 5000,
-      title: '完美体修者'
-    },
-    icon: '👑',
-    rarity: AchievementRarity.Legendary
-  }
-]
+// 成就模板
+export interface AchievementTemplate {
+  id: string;
+  name: string;
+  description: string;
+  category: AchievementCategory;
+  difficulty: AchievementDifficulty;
+  points: number; // 成就点数
+  iconUrl: string;
+  isHidden: boolean; // 是否为隐藏成就
+  isLimited: boolean; // 是否为限时成就
+  startTime?: string; // 限时成就开始时间
+  endTime?: string; // 限时成就结束时间
+  prerequisites: {
+    achievements?: string[]; // 前置成就
+    level?: number; // 等级要求
+    items?: string[]; // 道具要求
+  };
+  conditions: AchievementCondition[];
+  rewards: AchievementReward[];
+  sortOrder: number;
+  tags: string[];
+  rarity: AchievementRarity;
+}
 
-// 成就状态管理
+// 玩家成就进度
+export interface PlayerAchievementProgress {
+  playerId: string;
+  achievementId: string;
+  currentProgress: {
+    [conditionId: string]: {
+      currentValue: number;
+      isCompleted: boolean;
+      lastUpdated: string;
+    };
+  };
+  overallProgress: number; // 0-100 整体进度百分比
+  isCompleted: boolean;
+  completedTime?: string;
+  isRewarded: boolean;
+  rewardedTime?: string;
+  milestones: {
+    [percentage: string]: {
+      reached: boolean;
+      reachedTime?: string;
+      rewards?: AchievementReward[];
+    };
+  };
+  notifications: {
+    progressNotified: boolean;
+    completionNotified: boolean;
+    rewardNotified: boolean;
+  };
+}
+
+// 成就分类信息
+export interface AchievementCategory {
+  id: string;
+  name: string;
+  description: string;
+  iconUrl: string;
+  color: string;
+  sortOrder: number;
+  isVisible: boolean;
+}
+
+// 奖励记录
+export interface RewardRecord {
+  id: string;
+  playerId: string;
+  achievementId: string;
+  rewardType: RewardType;
+  rewardData: object;
+  receivedTime: string;
+  isUsed: boolean;
+  usedTime?: string;
+}
+
+// 成就分享
+export interface AchievementShare {
+  id: string;
+  playerId: string;
+  achievementId: string;
+  shareContent: string;
+  shareTime: string;
+  likes: number;
+  comments: object;
+  platform: string;
+}
+
+// 成就统计数据
+export interface AchievementStatistics {
+  playerId: string;
+  totalAchievements: number;
+  completedAchievements: number;
+  completionRate: number;
+  totalPoints: number;
+  categoryStats: {
+    [category: string]: {
+      total: number;
+      completed: number;
+      points: number;
+      completionRate: number;
+    };
+  };
+  difficultyStats: {
+    [difficulty: string]: {
+      total: number;
+      completed: number;
+      completionRate: number;
+    };
+  };
+  recentAchievements: {
+    achievementId: string;
+    completedTime: string;
+    points: number;
+  }[];
+  streaks: {
+    currentStreak: number; // 当前连续完成天数
+    longestStreak: number; // 最长连续完成天数
+    lastCompletionDate: string;
+  };
+  rankings: {
+    pointsRank: number;
+    completionRank: number;
+    categoryRanks: {
+      [category: string]: number;
+    };
+  };
+}
+
+// 成就通知
+export interface AchievementNotification {
+  id: string;
+  type: 'progress' | 'completion' | 'reward' | 'milestone';
+  achievementId: string;
+  title: string;
+  message: string;
+  timestamp: string;
+  isRead: boolean;
+  data?: object;
+}
+
+// 成就筛选器
+export interface AchievementFilter {
+  category: string;
+  difficulty: string;
+  status: 'all' | 'completed' | 'in_progress' | 'not_started';
+  rarity: string;
+  isHidden?: boolean;
+  isLimited?: boolean;
+}
+
+// 成就排序选项
+export type AchievementSortBy = 
+  | 'name' // 名称
+  | 'points' // 点数
+  | 'difficulty' // 难度
+  | 'completion' // 完成度
+  | 'date'; // 日期
+
+export type SortOrder = 'asc' | 'desc';
+
+// 进度更新
+export interface ProgressUpdate {
+  achievementId: string;
+  conditionId: string;
+  value: number;
+  timestamp: string;
+}
+
+// 成就检测引擎配置
+export interface AchievementDetectionEngine {
+  // 事件监听器
+  eventListeners: {
+    [eventType: string]: {
+      handler: (data: any) => void;
+      achievements: string[]; // 相关成就ID列表
+      priority: number;
+    };
+  };
+  
+  // 数据收集器
+  dataCollectors: {
+    [dataType: string]: {
+      collector: (playerId: string) => any;
+      updateInterval: number; // 更新间隔（毫秒）
+      cacheTimeout: number; // 缓存超时（毫秒）
+    };
+  };
+  
+  // 条件检查器
+  conditionCheckers: {
+    [conditionType: string]: {
+      checker: (condition: AchievementCondition, playerData: any) => boolean;
+      dependencies: string[]; // 依赖的数据类型
+    };
+  };
+  
+  // 批量处理配置
+  batchProcessing: {
+    enabled: boolean;
+    batchSize: number;
+    processingInterval: number; // 批量处理间隔（毫秒）
+    maxRetries: number;
+  };
+}
+
+// 成就系统状态接口
 export interface AchievementState {
-  playerAchievements: PlayerAchievement[]
-  unclaimedCount: number // 未领取奖励的成就数量
+  // 基础数据
+  achievements: AchievementTemplate[];
+  categories: AchievementCategory[];
+  playerProgress: Record<string, PlayerAchievementProgress>;
+  statistics: AchievementStatistics;
+  
+  // 当前状态
+  currentCategory: string;
+  selectedAchievement: AchievementTemplate | null;
+  pendingRewards: AchievementReward[];
+  recentNotifications: AchievementNotification[];
+  
+  // 筛选和排序
+  filters: AchievementFilter;
+  sortBy: AchievementSortBy;
+  sortOrder: SortOrder;
+  
+  // UI状态
+  isLoading: boolean;
+  error: string | null;
+  showRewardModal: boolean;
+  showShareModal: boolean;
 }
 
-export const DEFAULT_ACHIEVEMENT_STATE: AchievementState = {
-  playerAchievements: BODY_CULTIVATION_ACHIEVEMENTS.map(achievement => ({
-    id: achievement.id,
-    progress: 0,
-    completed: false,
-    claimed: false
-  })),
+// 成就系统操作接口
+export interface AchievementActions {
+  // 数据操作
+  loadAchievements: () => Promise<void>;
+  loadPlayerProgress: (playerId: string) => Promise<void>;
+  updateProgress: (achievementId: string, conditionId: string, value: number) => void;
+  checkAchievementCompletion: (achievementId: string) => boolean;
+  
+  // 奖励操作
+  claimReward: (achievementId: string) => Promise<void>;
+  claimAllRewards: () => Promise<void>;
+  
+  // 社交操作
+  shareAchievement: (achievementId: string, platform: string) => Promise<void>;
+  likeAchievement: (shareId: string) => Promise<void>;
+  commentOnAchievement: (shareId: string, comment: string) => Promise<void>;
+  
+  // 查询操作
+  getAchievementsByCategory: (category: string) => AchievementTemplate[];
+  getCompletedAchievements: () => AchievementTemplate[];
+  getInProgressAchievements: () => AchievementTemplate[];
+  getAvailableRewards: () => AchievementReward[];
+  
+  // 统计操作
+  calculateCompletionRate: (category?: string) => number;
+  getTotalPoints: () => number;
+  getRankingPosition: (type: string) => number;
+  getAchievementStreak: () => number;
+  
+  // 筛选和排序
+  setFilter: (filter: Partial<AchievementFilter>) => void;
+  setSorting: (sortBy: AchievementSortBy, order: SortOrder) => void;
+  resetFilters: () => void;
+  
+  // UI操作
+  setCurrentCategory: (category: string) => void;
+  setSelectedAchievement: (achievement: AchievementTemplate | null) => void;
+  showRewardModal: (show: boolean) => void;
+  showShareModal: (show: boolean) => void;
+  markNotificationAsRead: (notificationId: string) => void;
+  clearNotifications: () => void;
+}
+
+// 成就系统完整接口
+export interface AchievementStore extends AchievementState, AchievementActions {}
+
+// 成就系统完整接口
+export interface AchievementSystem {
+  state: AchievementState
+  operations: AchievementActions
+}
+
+// 默认成就状态
+export const DEFAULT_ACHIEVEMENT_STATE = {
+  playerAchievements: [] as PlayerAchievementProgress[],
   unclaimedCount: 0
 }

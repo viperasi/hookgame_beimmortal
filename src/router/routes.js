@@ -207,7 +207,7 @@ const gameRoutes = [
             {
                 path: '/life/shenshou',
                 name: 'Shenshou',
-                component: () => import('../pages/test.vue'),
+                component: () => import('../components/BeastInterface.tsx'),
                 meta: {
                     title: '神兽',
                     icon: 'mdi-folder'

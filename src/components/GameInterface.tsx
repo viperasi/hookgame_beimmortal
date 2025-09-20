@@ -10,8 +10,22 @@ import WarehouseInterface from './WarehouseInterface'
 import BodyCultivationInterface from './BodyCultivationInterface'
 import InternalEnergyInterface from './InternalEnergyInterface'
 import LifeInterface from './LifeInterface'
+import CombatInterface from './CombatInterface'
+import AlchemyInterface from './AlchemyInterface'
+import FireInterface from './FireInterface'
+import ForgingInterface from './ForgingInterface'
+import MiningInterface from './MiningInterface'
+import RefiningInterface from './RefiningInterface'
+import PlantingInterface from './PlantingInterface'
+import LoggingInterface from './LoggingInterface'
+import FishingInterface from './FishingInterface'
+import CookingInterface from './CookingInterface'
 import { Link } from 'react-router-dom'
 import '../scrollbar.css' // 修正CSS导入路径
+import { BeastInterface } from './BeastInterface'
+import AchievementInterface from './achievement/AchievementInterface'
+import { StatisticsInterface } from './StatisticsInterface'
+import EncyclopediaInterface from './EncyclopediaInterface'
 
 // 定义导航项接口
 interface NavItem {
@@ -54,6 +68,7 @@ const lifeNavItems: NavItem[] = [
   { id: 'smithing', name: '锻造' },
   { id: 'crafting', name: '炼器' },
   { id: 'alchemy', name: '炼丹' },
+  { id: 'forging', name: '锻造' },
   { id: 'beasts', name: '神兽' }
 ];
 
@@ -74,20 +89,23 @@ const socialNavItems: NavItem[] = [
 ];
 
 export const GameInterface: React.FC = () => {
-  const { 
-    player, 
-    resources, 
-    isAutoCultivating, 
-    startAutoCultivation, 
-    stopAutoCultivation, 
-    cultivate,
-    getEquipmentBonus,
-    getBodyAttributeBonus 
+  const {
+    player,
+    resources
   } = useGameStore()
 
-  // 获取装备加成和体修加成
-  const equipmentBonus = getEquipmentBonus()
-  const bodyAttributeBonus = getBodyAttributeBonus()
+  // 临时设置基础属性加成
+  const equipmentBonus = { maxHp: 0, attack: 0, defense: 0, speed: 0 }
+  const bodyAttributeBonus = { 
+    maxHp: 0, 
+    attack: 0, 
+    defense: 0, 
+    speed: 0,
+    strength: 0,
+    constitution: 0,
+    agility: 0,
+    endurance: 0
+  }
   
   // 当前选中的导航项
   const [activeSection, setActiveSection] = useState<string>('battle')
@@ -112,33 +130,39 @@ export const GameInterface: React.FC = () => {
       case 'equipment':
         return <EquipmentInterface />;
       case 'battle':
-        return (
-          <div className="bg-gray-800 p-4 rounded-lg">
-            <h2 className="text-xl mb-4">战斗</h2>
-            <div className="space-y-4">
-              <button
-                onClick={cultivate}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-              >
-                修炼
-              </button>
-              <button
-                onClick={isAutoCultivating ? stopAutoCultivation : startAutoCultivation}
-                className={`w-full ${
-                  isAutoCultivating ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'
-                } text-white font-bold py-2 px-4 rounded`}
-              >
-                {isAutoCultivating ? '停止自动修炼' : '开始自动修炼'}
-              </button>
-            </div>
-          </div>
-        );
+        return <CombatInterface />;
+      case 'alchemy':
+        return <AlchemyInterface />;
+      case 'firemaking':
+        return <FireInterface />;
+      case 'forging':
+        return <ForgingInterface />;
+      case 'mining':
+        return <MiningInterface />;
+      case 'crafting':
+        return <RefiningInterface />;
+      case 'planting':
+        return <PlantingInterface />;
+      case 'woodcutting':
+        return <LoggingInterface />;
+      case 'fishing':
+        return <FishingInterface />;
+      case 'cooking':
+        return <CookingInterface />;
+      case 'beasts':
+        return <BeastInterface />;
+      case 'achievements':
+        return <AchievementInterface />;
       case 'quests':
         return <QuestInterface />;
+      case 'stats':
+        return <StatisticsInterface />;
       case 'skills':
         return <TechniqueInterface />;
       case 'artifacts':
         return <EquipmentInterface />;
+      case 'wiki':
+        return <EncyclopediaInterface />;
       case 'settings':
         return <SettingsInterface />;
       default:
@@ -271,8 +295,8 @@ export const GameInterface: React.FC = () => {
             <div className="text-xs text-gray-400">经脉石</div>
           </div>
           <div className="text-center">
-            <div className="text-pink-400 font-bold">{resources.energyEssence}</div>
-            <div className="text-xs text-gray-400">能量精华</div>
+            <div className="text-pink-400 font-bold">{resources.lifeEssence}</div>
+            <div className="text-xs text-gray-400">生命精华</div>
           </div>
         </div>
         

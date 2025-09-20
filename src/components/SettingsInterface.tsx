@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTheme } from '../contexts/ThemeContext'
+import { runAllIntegrationTests } from '../utils/warehouseIntegrationTest'
 
 // 定义设置选项类型
 interface SettingsOption {
@@ -12,6 +13,7 @@ interface SettingsOption {
 const settingsOptions: SettingsOption[] = [
   { id: 'saveManagement', title: '存档管理' },
   { id: 'theme', title: '主题设置' },
+  { id: 'test', title: '系统测试' },
   { id: 'about', title: '关于' }
 ];
 
@@ -22,9 +24,28 @@ export const SettingsInterface: React.FC = () => {
   // 获取主题相关功能
   const { themeMode, setThemeMode } = useTheme();
   
+  // 测试状态
+  const [testResults, setTestResults] = useState<string[]>([]);
+  const [isTestRunning, setIsTestRunning] = useState(false);
+  
   // 游戏版本信息
   const gameVersion = 'v0.1.0';
   const gameReleaseDate = '2023年12月25日';
+  
+  // 运行集成测试
+  const handleRunTests = async () => {
+    setIsTestRunning(true);
+    setTestResults([]);
+    
+    try {
+      const results = await runAllIntegrationTests();
+      setTestResults(results);
+    } catch (error) {
+      setTestResults([`测试运行失败: ${error}`]);
+    } finally {
+      setIsTestRunning(false);
+    }
+  };
   
   // 渲染设置选项
   const renderSettingOption = (option: SettingsOption) => (
@@ -100,6 +121,52 @@ export const SettingsInterface: React.FC = () => {
           </p>
         </div>
       </div>
+    </div>
+  );
+  
+  // 渲染测试内容
+  const renderTest = () => (
+    <div>
+      <h3 className="text-xl font-bold mb-4">系统测试</h3>
+      <p className="text-gray-300 mb-6">
+        运行仓库系统集成测试，验证与战斗、商店、炼丹系统的数据交互是否正常。
+      </p>
+      
+      <div className="mb-6">
+        <button
+          onClick={handleRunTests}
+          disabled={isTestRunning}
+          className={`px-6 py-3 rounded-md font-medium transition-colors ${
+            isTestRunning
+              ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+              : 'bg-amber-700 hover:bg-amber-600 text-white'
+          }`}
+        >
+          {isTestRunning ? '测试运行中...' : '运行集成测试'}
+        </button>
+      </div>
+      
+      {testResults.length > 0 && (
+        <div className="bg-gray-700 rounded-lg p-4">
+          <h4 className="text-lg font-medium mb-3">测试结果</h4>
+          <div className="space-y-2 max-h-64 overflow-y-auto">
+            {testResults.map((result, index) => (
+              <div
+                key={index}
+                className={`p-2 rounded text-sm ${
+                  result.includes('✓') || result.includes('成功')
+                    ? 'bg-green-800 text-green-200'
+                    : result.includes('✗') || result.includes('失败')
+                    ? 'bg-red-800 text-red-200'
+                    : 'bg-gray-600 text-gray-200'
+                }`}
+              >
+                {result}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
   
@@ -181,6 +248,8 @@ export const SettingsInterface: React.FC = () => {
         return renderSaveManagement();
       case 'theme':
         return renderThemeSettings();
+      case 'test':
+        return renderTest();
       case 'about':
         return renderAbout();
       default:

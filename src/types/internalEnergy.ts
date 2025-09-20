@@ -27,6 +27,12 @@ export interface InternalTechnique {
   maxLevel: number
   energyBonus: number
   cultivationSpeed: number
+  energyCost: number
+  requiredLevel: number
+  cost: {
+    spiritStones: number
+    energyCrystals: number
+  }
   requirements: {
     minLevel: number
     requiredMeridians: string[]
@@ -37,6 +43,7 @@ export interface InternalTechnique {
     maxEnergyBonus: number
     cultivationEfficiency: number
   }
+  isActive: boolean
 }
 
 // 内力修炼方式

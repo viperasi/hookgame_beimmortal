@@ -1,6 +1,6 @@
 import React from 'react'
 import { useGameStore } from '../store/gameStore'
-import { BODY_CULTIVATION_ACHIEVEMENTS } from '../types/achievement'
+import { BODY_CULTIVATION_ACHIEVEMENTS } from '../types/bodyCultivation'
 import { Trophy, Star, Crown, Award } from 'lucide-react'
 
 const AchievementInterface: React.FC = () => {
@@ -36,7 +36,7 @@ const AchievementInterface: React.FC = () => {
   }
 
   const isAchievementUnlocked = (achievementId: string) => {
-    return unlockedAchievements.some(a => a.achievementId === achievementId)
+    return unlockedAchievements.some(a => a.id === achievementId)
   }
 
   const getProgressBar = (progress: number) => {
@@ -134,7 +134,7 @@ const AchievementInterface: React.FC = () => {
           {BODY_CULTIVATION_ACHIEVEMENTS.map((achievement) => {
             const isUnlocked = isAchievementUnlocked(achievement.id)
             const progress = getAchievementProgress(achievement.id)
-            const unlockedData = unlockedAchievements.find(a => a.achievementId === achievement.id)
+            const unlockedData = unlockedAchievements.find(a => a.id === achievement.id)
             
             return (
               <div
@@ -182,7 +182,7 @@ const AchievementInterface: React.FC = () => {
                     {/* 解锁时间 */}
                     {isUnlocked && unlockedData && (
                       <div className="text-xs text-green-600 mt-1">
-                        解锁时间: {unlockedData.unlockedAt.toLocaleString()}
+                        解锁时间: {unlockedData.completedAt ? new Date(unlockedData.completedAt).toLocaleString() : '未知'}
                       </div>
                     )}
                   </div>

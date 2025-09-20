@@ -15,7 +15,9 @@ export enum LifeSkillType {
   Vitality = 'vitality', // 生命力强化
   Healing = 'healing', // 治疗术
   Longevity = 'longevity', // 长生术
-  Recovery = 'recovery' // 快速恢复
+  Recovery = 'recovery', // 快速恢复
+  Fishing = 'fishing', // 钓鱼术
+  Passive = 'passive' // 被动技能
 }
 
 // 生命技能接口
@@ -36,15 +38,23 @@ export interface LifeSkill {
     recoverySpeed?: number // 恢复速度加成
     recoveryRate?: number // 恢复倍率加成
     maxLifeBonus?: number // 生命上限加成
+    fishingSpeed?: number // 钓鱼速度加成
+    fishingYield?: number // 钓鱼收获加成
+    qualityBonus?: number // 品质加成
+    growthSpeed?: number // 种植生长速度加成
+    harvestYield?: number // 收获产量加成
+    cuttingSpeed?: number // 伐木速度加成
+    woodYield?: number // 木材产量加成
   }
   requirements: {
     cultivation: number // 修为要求
     bodyRealm?: number // 体修境界要求
     internalEnergyLevel?: number // 内力等级要求
+    level?: number // 等级要求
   }
   cost: {
-    spiritStones: number
-    lifeEssence: number // 生命精华
+    spiritStones?: number
+    lifeEssence?: number // 生命精华
     healingHerbs: number // 治疗草药
   }
 }
@@ -81,6 +91,12 @@ export interface HealingItem {
   rarity: number // 稀有度 1-5
   healingPower: number // 治疗力度
   healingSpeed: number // 治疗速度
+  healAmount: number // 治疗量
+  method: LifeRecoveryMethod // 恢复方式
+  cost: {
+    herbs: number // 草药消耗
+  }
+  cooldown: number // 冷却时间（秒）
   sideEffects?: {
     dependency?: number // 依赖性
     toxicity?: number // 毒性
@@ -197,6 +213,73 @@ export const BASIC_LIFE_SKILLS: LifeSkill[] = [
       lifeEssence: 30,
       healingHerbs: 15
     }
+  },
+  {
+    id: 'planting',
+    name: '种植术',
+    description: '提高种植效率和收获品质',
+    type: LifeSkillType.Passive,
+    level: 1,
+    maxLevel: 10,
+    experience: 0,
+    experienceToNext: 100,
+    effects: {
+      growthSpeed: 0.1,
+      harvestYield: 0.05,
+      qualityBonus: 0.02
+    },
+    requirements: {
+      cultivation: 0,
+      level: 1
+    },
+    cost: {
+      healingHerbs: 1
+    }
+  },
+  {
+    id: 'woodcutting',
+    name: '伐木术',
+    description: '提高伐木效率和木材品质',
+    type: LifeSkillType.Passive,
+    level: 1,
+    maxLevel: 10,
+    experience: 0,
+    experienceToNext: 100,
+    effects: {
+      cuttingSpeed: 0.1,
+      woodYield: 0.05,
+      qualityBonus: 0.02
+    },
+    requirements: {
+      cultivation: 0,
+      level: 1
+    },
+    cost: {
+      healingHerbs: 1
+    }
+  },
+  {
+    id: 'fishing',
+    name: '钓鱼术',
+    description: '提高钓鱼效率和鱼类品质',
+    type: LifeSkillType.Fishing,
+    level: 1,
+    maxLevel: 100,
+    experience: 0,
+    experienceToNext: 100,
+    effects: {
+      fishingSpeed: 0.1,
+      fishingYield: 0.05,
+      qualityBonus: 0.02
+    },
+    requirements: {
+      cultivation: 0
+    },
+    cost: {
+      spiritStones: 50,
+      lifeEssence: 5,
+      healingHerbs: 3
+    }
   }
 ]
 
@@ -210,6 +293,12 @@ export const BASIC_HEALING_ITEMS: HealingItem[] = [
     rarity: 1,
     healingPower: 30,
     healingSpeed: 1,
+    healAmount: 30,
+    method: LifeRecoveryMethod.Medicine,
+    cost: {
+      herbs: 1
+    },
+    cooldown: 5,
     requirements: {
       level: 1,
       cultivation: 0
@@ -224,6 +313,12 @@ export const BASIC_HEALING_ITEMS: HealingItem[] = [
     rarity: 3,
     healingPower: 100,
     healingSpeed: 2,
+    healAmount: 100,
+    method: LifeRecoveryMethod.Medicine,
+    cost: {
+      herbs: 5
+    },
+    cooldown: 10,
     requirements: {
       level: 5,
       cultivation: 500
@@ -238,6 +333,12 @@ export const BASIC_HEALING_ITEMS: HealingItem[] = [
     rarity: 2,
     healingPower: 50,
     healingSpeed: 0.5,
+    healAmount: 50,
+    method: LifeRecoveryMethod.Natural,
+    cost: {
+      herbs: 2
+    },
+    cooldown: 3,
     requirements: {
       level: 3,
       cultivation: 200

@@ -10,9 +10,11 @@ export enum BodyCultivationRealm {
   DiamondBody = 6,     // 金刚体
   JadeBody = 7,        // 玉体
   CrystalBody = 8,     // 琉璃体
-  DragonBody = 9,      // 龙体
-  PhoenixBody = 10,    // 凤体
-  ImmortalBody = 11    // 仙体
+  SteelBody = 9,       // 钢体
+  DragonBody = 10,     // 龙体
+  PhoenixBody = 11,    // 凤体
+  DivinBody = 12,      // 神体
+  ImmortalBody = 13    // 仙体
 }
 
 // 体修功法类型
@@ -45,15 +47,32 @@ export interface BodyTechnique {
   element: FiveElements
   requiredLevel: number
   requiredBodyCultivation: number
+  requiredRealm: BodyCultivationRealm
+  cost: number
+  cultivationBoost: number
   requiredResources: {
     spiritStones: number
     herbs: number
     minerals: number
   }
   attributeBonus: Partial<BodyAttributes>
+  experienceBonus: number
   experience: number
   maxExperience: number
   isActive: boolean
+}
+
+// 体修资源枚举
+export enum BodyCultivationResource {
+  Minerals = 'minerals',
+  BodyTempering = 'bodyTempering',
+  BoneStrengthening = 'boneStrengthening',
+  BloodRefining = 'bloodRefining',
+  StrengthOres = 'strengthOres',
+  ConstitutionHerbs = 'constitutionHerbs',
+  AgilityElixirs = 'agilityElixirs',
+  EnduranceStones = 'enduranceStones',
+  BodyMedicines = 'bodyMedicines'
 }
 
 // 体修资源
@@ -62,13 +81,19 @@ export interface BodyCultivationResources {
   bodyTempering: number // 淬体丹
   boneStrengthening: number // 强骨丹
   bloodRefining: number // 炼血丹
+  strengthOres: number  // 力量矿石
+  constitutionHerbs: number // 体质草药
+  agilityElixirs: number // 敏捷药剂
+  enduranceStones: number // 耐力石
+  bodyMedicines: number // 身体药物
 }
 
 // 体修成就
-export interface BodyAchievement {
+export interface BodyCultivationAchievement {
   id: string
   name: string
   description: string
+  icon: string
   requirement: {
     realm?: BodyCultivationRealm
     attributes?: Partial<BodyAttributes>
@@ -81,6 +106,27 @@ export interface BodyAchievement {
   }
   isUnlocked: boolean
   isCompleted: boolean
+  unlockedAt?: number
+}
+
+export interface BodyAchievement {
+  id: string
+  name: string
+  description: string
+  icon: string
+  requirement: {
+    realm?: BodyCultivationRealm
+    attributes?: Partial<BodyAttributes>
+    techniques?: string[]
+  }
+  reward: {
+    spiritStones?: number
+    resources?: Partial<BodyCultivationResources>
+    attributes?: Partial<BodyAttributes>
+  }
+  isUnlocked: boolean
+  isCompleted: boolean
+  unlockedAt?: number
 }
 
 // 体修状态
@@ -88,11 +134,14 @@ export interface BodyCultivationState {
   realm: BodyCultivationRealm
   experience: number
   maxExperience: number
+  experienceToNext: number
+  totalExperience: number
   attributes: BodyAttributes
   techniques: string[] // 已学习的体修功法ID
   activeTechniques: string[] // 激活的体修功法ID，最多3个
   resources: BodyCultivationResources
-  achievements: BodyAchievement[]
+  achievements: BodyCultivationAchievement[]
+  unlockedAchievements: string[]
   isTraining: boolean
   lastTrainingTime: number
 }
@@ -107,8 +156,10 @@ export const BODY_REALM_NAMES: Record<BodyCultivationRealm, string> = {
   [BodyCultivationRealm.DiamondBody]: '金刚体',
   [BodyCultivationRealm.JadeBody]: '玉体',
   [BodyCultivationRealm.CrystalBody]: '琉璃体',
+  [BodyCultivationRealm.SteelBody]: '钢体',
   [BodyCultivationRealm.DragonBody]: '龙体',
   [BodyCultivationRealm.PhoenixBody]: '凤体',
+  [BodyCultivationRealm.DivinBody]: '神体',
   [BodyCultivationRealm.ImmortalBody]: '仙体'
 }
 
@@ -123,6 +174,9 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
     element: FiveElements.Tu,
     requiredLevel: 1,
     requiredBodyCultivation: 0,
+    requiredRealm: BodyCultivationRealm.MortalBody,
+    cost: 10,
+    cultivationBoost: 1.1,
     requiredResources: {
       spiritStones: 50,
       herbs: 10,
@@ -132,6 +186,7 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
       constitution: 10,
       strength: 5
     },
+    experienceBonus: 0.1,
     experience: 0,
     maxExperience: 100,
     isActive: false
@@ -145,6 +200,9 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
     element: FiveElements.Jin,
     requiredLevel: 1,
     requiredBodyCultivation: 0,
+    requiredRealm: BodyCultivationRealm.MortalBody,
+    cost: 10,
+    cultivationBoost: 1.15,
     requiredResources: {
       spiritStones: 50,
       herbs: 5,
@@ -154,6 +212,7 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
       strength: 15,
       toughness: 5
     },
+    experienceBonus: 0.15,
     experience: 0,
     maxExperience: 100,
     isActive: false
@@ -167,6 +226,9 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
     element: FiveElements.Mu,
     requiredLevel: 1,
     requiredBodyCultivation: 0,
+    requiredRealm: BodyCultivationRealm.MortalBody,
+    cost: 10,
+    cultivationBoost: 1.2,
     requiredResources: {
       spiritStones: 50,
       herbs: 15,
@@ -176,6 +238,7 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
       agility: 15,
       endurance: 5
     },
+    experienceBonus: 0.2,
     experience: 0,
     maxExperience: 100,
     isActive: false
@@ -189,6 +252,9 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
     element: FiveElements.Jin,
     requiredLevel: 5,
     requiredBodyCultivation: 1000,
+    requiredRealm: BodyCultivationRealm.IronBody,
+    cost: 50,
+    cultivationBoost: 1.3,
     requiredResources: {
       spiritStones: 200,
       herbs: 30,
@@ -199,6 +265,7 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
       toughness: 20,
       strength: 10
     },
+    experienceBonus: 0.3,
     experience: 0,
     maxExperience: 500,
     isActive: false
@@ -212,6 +279,9 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
     element: FiveElements.Shui,
     requiredLevel: 5,
     requiredBodyCultivation: 1000,
+    requiredRealm: BodyCultivationRealm.IronBody,
+    cost: 30,
+    cultivationBoost: 1.25,
     requiredResources: {
       spiritStones: 150,
       herbs: 50,
@@ -221,6 +291,7 @@ export const BASIC_BODY_TECHNIQUES: BodyTechnique[] = [
       recovery: 30,
       constitution: 15
     },
+    experienceBonus: 0.25,
     experience: 0,
     maxExperience: 500,
     isActive: false
@@ -232,6 +303,8 @@ export const DEFAULT_BODY_CULTIVATION_STATE: BodyCultivationState = {
   realm: BodyCultivationRealm.MortalBody,
   experience: 0,
   maxExperience: 1000,
+  experienceToNext: 1000,
+  totalExperience: 0,
   attributes: {
     strength: 10,
     constitution: 10,
@@ -246,9 +319,71 @@ export const DEFAULT_BODY_CULTIVATION_STATE: BodyCultivationState = {
     minerals: 0,
     bodyTempering: 0,
     boneStrengthening: 0,
-    bloodRefining: 0
+    bloodRefining: 0,
+    strengthOres: 0,
+    constitutionHerbs: 0,
+    agilityElixirs: 0,
+    enduranceStones: 0,
+    bodyMedicines: 0
   },
   achievements: [],
+  unlockedAchievements: [],
   isTraining: false,
   lastTrainingTime: 0
 }
+
+// 体修成就列表
+export const BODY_CULTIVATION_ACHIEVEMENTS: BodyCultivationAchievement[] = [
+  {
+    id: 'first_breakthrough',
+    name: '初次突破',
+    description: '第一次突破到铁体境界',
+    icon: '🥉',
+    requirement: {
+      realm: BodyCultivationRealm.IronBody
+    },
+    reward: {
+      spiritStones: 100,
+      resources: {
+        bodyTempering: 10
+      }
+    },
+    isUnlocked: false,
+    isCompleted: false
+  },
+  {
+    id: 'strength_master',
+    name: '力量大师',
+    description: '力量属性达到100点',
+    icon: '💪',
+    requirement: {
+      attributes: {
+        strength: 100
+      }
+    },
+    reward: {
+      attributes: {
+        strength: 20
+      }
+    },
+    isUnlocked: false,
+    isCompleted: false
+  },
+  {
+    id: 'technique_collector',
+    name: '功法收集者',
+    description: '学会5种不同的体修功法',
+    icon: '📚',
+    requirement: {
+      techniques: ['iron_body_technique', 'strength_training', 'agility_training', 'copper_body_technique', 'recovery_technique']
+    },
+    reward: {
+      spiritStones: 500,
+      resources: {
+        minerals: 50
+      }
+    },
+    isUnlocked: false,
+    isCompleted: false
+  }
+]

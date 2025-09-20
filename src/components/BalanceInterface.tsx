@@ -1,32 +1,16 @@
 import { useGameStore } from '../store/gameStore'
 
 const BalanceInterface = () => {
-  const { player, resources } = useGameStore()
+  const { player } = useGameStore()
 
-  // 计算体修对气修的加成
-  const getBodyToQiBonus = () => {
-    return bodyState.realm * 5; // 每个体修境界提供5%气修加成
-  };
-
-  // 计算气修对体修的加成
-  const getQiToBodyBonus = () => {
-    return Math.floor(player.level / 10) * 3; // 每10级气修提供3%体修经验加成
-  };
-
-  // 计算体修属性对装备效果的加成
-  const getAttributeEquipmentBonus = () => {
-    const totalAttributes = bodyState.strength + bodyState.constitution + bodyState.endurance;
-    return Math.floor(totalAttributes / 100) * 2; // 每100点属性提供2%装备效果加成
-  };
+  // 平衡系统界面 - 显示各系统间的相互影响
 
   const getBodyAttributeBonus = useGameStore(state => state.getBodyAttributeBonus)
-  const getEquipmentBonus = useGameStore(state => state.getEquipmentBonus)
   
   // 计算各种平衡效果
   const bodyRealm = player.bodyCultivation.realm
   const cultivationLevel = Math.floor(player.cultivation / 100)
   const bodyAttributeBonus = getBodyAttributeBonus()
-  const equipmentBonus = getEquipmentBonus()
   
   // 体修对气修的加成
   const bodyCultivationBonus = (bodyRealm - 1) * 5 // 百分比

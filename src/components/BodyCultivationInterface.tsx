@@ -1,230 +1,370 @@
 import React, { useState } from 'react'
+import { useBodyCultivationStore } from '../store/bodyCultivationStore'
 import { useGameStore } from '../store/gameStore'
-import { BodyCultivationRealm } from '../types/bodyCultivation'
-import AchievementInterface from './AchievementInterface'
-import BalanceInterface from './BalanceInterface'
+import { BodyCultivationRealm, BodyAttributes, BodyCultivationResource } from '../types/bodyCultivation'
 
 const BodyCultivationInterface: React.FC = () => {
   const {
-    player,
-    resources,
-    isAutoBodyCultivating,
-    startAutoBodyCultivation,
-    stopAutoBodyCultivation,
-    bodyCultivate,
-    trainBodyAttribute,
-    learnBodyTechnique,
-    activateBodyTechnique,
-    deactivateBodyTechnique,
-    practiceBodyTechnique,
-    attemptBodyBreakthrough,
-    getPlayerBodyTechniques,
-    getActiveBodyTechniques,
-    getBodyAttributeBonus,
-    availableBodyTechniques
-  } = useGameStore()
+    state,
+    isAutoTraining,
+    availableTechniques,
+    startAutoTraining,
+    stopAutoTraining,
+    trainBody,
+    trainAttribute,
+    learnTechnique,
+    activateTechnique,
+    deactivateTechnique,
+    practiceTechnique,
+    attemptBreakthrough,
+    canBreakthrough,
+    getBreakthroughRequirements,
+    getTotalAttributes,
+    getLearnedTechniques,
+    getActiveTechniques,
+    getRealmName,
+    getProgressToNextRealm,
+    getCultivationEfficiency,
+    getTrainingCost,
+    getUnlockedAchievements,
+    getResourceCount
+  } = useBodyCultivationStore()
+  
+  const { resources } = useGameStore()
+  
+  const [activeTab, setActiveTab] = useState<'overview' | 'training' | 'techniques' | 'achievements'>('overview')
 
-  const [activeTab, setActiveTab] = useState<'cultivation' | 'techniques' | 'training' | 'achievements' | 'balance'>('cultivation')
-
-  const bodyState = player.bodyCultivation
-  const playerBodyTechniques = getPlayerBodyTechniques()
-  const activeBodyTechniques = getActiveBodyTechniques()
-  const attributeBonus = getBodyAttributeBonus()
-
-  const getRealmName = (realm: number): string => {
-    const realmNames = [
-      '凡体', '铜皮', '铁骨', '银血', '金髓',
-      '玉体', '琉璃身', '不坏体', '圣体', '神体'
-    ]
-    return realmNames[realm] || `第${realm + 1}重境界`
+  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null)
+  
+  const totalAttributes = getTotalAttributes()
+  const learnedTechniques = getLearnedTechniques()
+  const activeTechniques = getActiveTechniques()
+  const unlockedAchievements = getUnlockedAchievements()
+  const progressToNext = getProgressToNextRealm()
+  const efficiency = getCultivationEfficiency()
+  
+  // 通知系统
+  const showNotification = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setNotification({ message, type })
+    setTimeout(() => setNotification(null), 3000)
   }
-
-  const getExpProgress = (): number => {
-    const expNeeded = bodyState.realm * 100 + 50
-    return Math.min((bodyState.experience / expNeeded) * 100, 100)
+  
+  // 获取境界颜色
+  const getRealmColor = (realm: BodyCultivationRealm) => {
+    const colors = {
+      [BodyCultivationRealm.MortalBody]: 'text-gray-400',
+      [BodyCultivationRealm.IronBody]: 'text-gray-500',
+      [BodyCultivationRealm.CopperBody]: 'text-orange-400',
+      [BodyCultivationRealm.SteelBody]: 'text-gray-600',
+      [BodyCultivationRealm.SilverBody]: 'text-gray-300',
+      [BodyCultivationRealm.GoldBody]: 'text-yellow-400',
+      [BodyCultivationRealm.DiamondBody]: 'text-blue-300',
+      [BodyCultivationRealm.CrystalBody]: 'text-purple-300',
+      [BodyCultivationRealm.JadeBody]: 'text-green-300',
+      [BodyCultivationRealm.DragonBody]: 'text-red-400',
+      [BodyCultivationRealm.PhoenixBody]: 'text-orange-300',
+      [BodyCultivationRealm.ImmortalBody]: 'text-cyan-300',
+      [BodyCultivationRealm.DivinBody]: 'text-white'
+    }
+    return colors[realm] || 'text-gray-400'
   }
-
-  const canBreakthrough = (): boolean => {
-    const expNeeded = bodyState.realm * 100 + 50
-    const cost = bodyState.realm * 50 + 100
-    return bodyState.experience >= expNeeded && resources.spiritStones >= cost
+  
+  // 获取属性图标
+  const getAttributeIcon = (attribute: keyof BodyAttributes) => {
+    const icons = {
+      strength: '💪',
+      constitution: '🛡️',
+      agility: '⚡',
+      endurance: '🏃',
+      recovery: '💚',
+      toughness: '🗿'
+    }
+    return icons[attribute] || '📊'
   }
-
-  const handleBreakthrough = () => {
-    const success = attemptBodyBreakthrough()
+  
+  // 获取资源图标
+  const getResourceIcon = (resource: BodyCultivationResource) => {
+    const icons = {
+      [BodyCultivationResource.Minerals]: '⛰️',
+      [BodyCultivationResource.BodyMedicines]: '💊',
+      [BodyCultivationResource.StrengthOres]: '⛏️',
+      [BodyCultivationResource.ConstitutionHerbs]: '🌿',
+      [BodyCultivationResource.AgilityElixirs]: '⚗️',
+      [BodyCultivationResource.EnduranceStones]: '💎',
+      [BodyCultivationResource.BodyTempering]: '🔥',
+      [BodyCultivationResource.BoneStrengthening]: '🦴',
+      [BodyCultivationResource.BloodRefining]: '🩸'
+    }
+    return icons[resource] || '📦'
+  }
+  
+  // 获取资源名称
+  const getResourceName = (resource: BodyCultivationResource) => {
+    const names = {
+      [BodyCultivationResource.Minerals]: '矿物',
+      [BodyCultivationResource.BodyMedicines]: '体修丹药',
+      [BodyCultivationResource.StrengthOres]: '力量矿石',
+      [BodyCultivationResource.ConstitutionHerbs]: '体质草药',
+      [BodyCultivationResource.AgilityElixirs]: '敏捷灵液',
+      [BodyCultivationResource.EnduranceStones]: '耐力宝石',
+      [BodyCultivationResource.BodyTempering]: '炼体材料',
+      [BodyCultivationResource.BoneStrengthening]: '强骨材料',
+      [BodyCultivationResource.BloodRefining]: '炼血材料'
+    }
+    return names[resource] || '未知资源'
+  }
+  
+  // 处理修炼
+  const handleTrain = () => {
+    if (getResourceCount(BodyCultivationResource.BodyTempering) < 1) {
+      showNotification('炼体材料不足！', 'error')
+      return
+    }
+    trainBody()
+    showNotification('修炼完成！', 'success')
+  }
+  
+  // 处理属性训练
+  const handleAttributeTraining = (attribute: keyof BodyAttributes) => {
+    const cost = getTrainingCost(attribute)
+    
+    // 检查资源是否足够
+    for (const [resource, amount] of Object.entries(cost)) {
+      if (getResourceCount(resource as BodyCultivationResource) < amount) {
+        showNotification(`${getResourceName(resource as BodyCultivationResource)}不足！`, 'error')
+        return
+      }
+    }
+    
+    trainAttribute(attribute)
+    const attributeNames = {
+      strength: '力量',
+      constitution: '体质',
+      agility: '敏捷',
+      endurance: '耐力',
+      recovery: '恢复',
+      toughness: '坚韧'
+    }
+    showNotification(`${attributeNames[attribute]}训练完成！`, 'success')
+  }
+  
+  // 处理功法学习
+  const handleLearnTechnique = (techniqueId: string) => {
+    const success = learnTechnique(techniqueId)
     if (success) {
-      alert('突破成功！肉身境界提升！')
+      showNotification('功法学习成功！', 'success')
     } else {
-      alert('突破失败，请继续修炼...')
+      showNotification('学习失败，请检查条件和资源！', 'error')
     }
   }
-
+  
+  // 处理功法激活/取消激活
+  const handleToggleTechnique = (techniqueId: string) => {
+    const isActive = activeTechniques.some(t => t.id === techniqueId)
+    
+    if (isActive) {
+      deactivateTechnique(techniqueId)
+      showNotification('功法已取消激活', 'info')
+    } else {
+      const success = activateTechnique(techniqueId)
+      if (success) {
+        showNotification('功法激活成功！', 'success')
+      } else {
+        showNotification('激活失败，最多只能同时激活2个体修功法！', 'error')
+      }
+    }
+  }
+  
+  // 处理境界突破
+  const handleBreakthrough = () => {
+    if (!canBreakthrough()) {
+      showNotification('突破条件不满足！', 'error')
+      return
+    }
+    
+    const success = attemptBreakthrough()
+    if (success) {
+      showNotification('境界突破成功！', 'success')
+    } else {
+      showNotification('突破失败！', 'error')
+    }
+  }
+  
+  // 切换自动修炼
+  const handleToggleAutoTraining = () => {
+    if (isAutoTraining) {
+      stopAutoTraining()
+      showNotification('自动修炼已停止', 'info')
+    } else {
+      if (getResourceCount(BodyCultivationResource.BodyTempering) < 1) {
+        showNotification('炼体材料不足，无法开始自动修炼！', 'error')
+        return
+      }
+      startAutoTraining()
+      showNotification('自动修炼已开始', 'success')
+    }
+  }
+  
   return (
-    <div className="p-6 bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 min-h-screen">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-5xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent mb-3">
-            体修系统
-          </h1>
-          <p className="text-lg text-amber-700 font-medium">锤炼肉身，铸就不朽之躯</p>
-          <div className="w-24 h-1 bg-gradient-to-r from-amber-400 to-orange-500 mx-auto mt-3 rounded-full"></div>
+    <div className="p-6 bg-gray-900 text-white min-h-screen">
+      {/* 通知组件 */}
+      {notification && (
+        <div className={`fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+          notification.type === 'success' ? 'bg-green-600' :
+          notification.type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+        }`}>
+          {notification.message}
         </div>
-        <div className="flex items-center justify-between mb-6">
-          <div className="text-sm text-amber-600">
-            灵石: {resources.spiritStones}
+      )}
+      
+      {/* 标题和基本信息 */}
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold mb-4 text-center">体修系统</h1>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          {/* 境界信息 */}
+          <div className="bg-gray-800 p-4 rounded-lg">
+            <h3 className="text-lg font-semibold mb-2">当前境界</h3>
+            <div className={`text-2xl font-bold ${getRealmColor(state.realm)}`}>
+              {getRealmName()}
+            </div>
+            <div className="mt-2">
+              <div className="text-sm text-gray-400">修炼进度</div>
+              <div className="w-full bg-gray-700 rounded-full h-2 mt-1">
+                <div 
+                  className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${progressToNext}%` }}
+                ></div>
+              </div>
+              <div className="text-xs text-gray-400 mt-1">
+                {state.experience} / {state.experienceToNext} ({progressToNext}%)
+              </div>
+            </div>
+          </div>
+          
+          {/* 修炼效率 */}
+          <div className="bg-gray-800 p-4 rounded-lg">
+            <h3 className="text-lg font-semibold mb-2">修炼效率</h3>
+            <div className="text-2xl font-bold text-green-400">
+              {(efficiency * 100).toFixed(0)}%
+            </div>
+            <div className="text-sm text-gray-400 mt-2">
+              总经验: {state.totalExperience}
+            </div>
+          </div>
+          
+          {/* 自动修炼控制 */}
+          <div className="bg-gray-800 p-4 rounded-lg">
+            <h3 className="text-lg font-semibold mb-2">自动修炼</h3>
+            <button
+              onClick={handleToggleAutoTraining}
+              className={`w-full py-2 px-4 rounded-lg font-semibold transition-colors ${
+                isAutoTraining 
+                  ? 'bg-red-600 hover:bg-red-700 text-white' 
+                  : 'bg-green-600 hover:bg-green-700 text-white'
+              }`}
+            >
+              {isAutoTraining ? '停止修炼' : '开始修炼'}
+            </button>
+            <div className="text-xs text-gray-400 mt-2">
+              消耗: 炼体材料 x1
+            </div>
           </div>
         </div>
-
-        {/* 标签页导航 */}
-        <div className="flex flex-wrap gap-3 mb-8 bg-white/70 p-3 rounded-2xl backdrop-blur-md shadow-lg border border-white/20">
+      </div>
+      
+      {/* 标签页导航 */}
+      <div className="flex space-x-1 mb-6 bg-gray-800 p-1 rounded-lg">
+        {[
+          { id: 'overview', label: '总览', icon: '📊' },
+          { id: 'training', label: '修炼', icon: '🏋️' },
+          { id: 'techniques', label: '功法', icon: '📜' },
+          { id: 'achievements', label: '成就', icon: '🏆' }
+        ].map(tab => (
           <button
-            onClick={() => setActiveTab('cultivation')}
-            className={`flex-1 py-3 px-6 rounded-xl transition-all duration-300 font-semibold transform hover:scale-105 ${
-              activeTab === 'cultivation'
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xl shadow-amber-200'
-                : 'text-amber-700 hover:bg-amber-100 hover:shadow-md'
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id as any)}
+            className={`flex-1 py-2 px-4 rounded-lg font-semibold transition-colors ${
+              activeTab === tab.id
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-400 hover:text-white hover:bg-gray-700'
             }`}
           >
-            🧘 境界修炼
+            <span className="mr-2">{tab.icon}</span>
+            {tab.label}
           </button>
-          <button
-            onClick={() => setActiveTab('techniques')}
-            className={`flex-1 py-3 px-6 rounded-xl transition-all duration-300 font-semibold transform hover:scale-105 ${
-              activeTab === 'techniques'
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xl shadow-amber-200'
-                : 'text-amber-700 hover:bg-amber-100 hover:shadow-md'
-            }`}
-          >
-            📜 体修功法
-          </button>
-          <button
-            onClick={() => setActiveTab('training')}
-            className={`flex-1 py-3 px-6 rounded-xl transition-all duration-300 font-semibold transform hover:scale-105 ${
-              activeTab === 'training'
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xl shadow-amber-200'
-                : 'text-amber-700 hover:bg-amber-100 hover:shadow-md'
-            }`}
-          >
-            🏋️ 属性训练
-          </button>
-          <button
-            onClick={() => setActiveTab('achievements')}
-            className={`flex-1 py-3 px-6 rounded-xl transition-all duration-300 font-semibold transform hover:scale-105 ${
-              activeTab === 'achievements'
-                ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-xl shadow-purple-200'
-                : 'text-purple-700 hover:bg-purple-100 hover:shadow-md'
-            }`}
-          >
-            🏆 成就系统
-          </button>
-          <button
-            onClick={() => setActiveTab('balance')}
-            className={`flex-1 py-3 px-6 rounded-xl transition-all duration-300 font-semibold transform hover:scale-105 ${
-              activeTab === 'balance'
-                ? 'bg-gradient-to-r from-indigo-500 to-blue-500 text-white shadow-xl shadow-indigo-200'
-                : 'text-indigo-700 hover:bg-indigo-100 hover:shadow-md'
-            }`}
-          >
-            ⚖️ 平衡机制
-          </button>
-        </div>
-
-        {/* 境界修炼标签页 */}
-        {activeTab === 'cultivation' && (
-          <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 shadow-2xl border border-white/30">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* 当前境界信息 */}
-              <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-8 rounded-2xl border border-amber-200 shadow-lg">
-                <h3 className="text-2xl font-bold text-amber-800 mb-6 flex items-center">
-                  💪 当前境界
-                </h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 bg-white/60 rounded-lg">
-                    <span className="text-amber-700 font-medium">境界：</span>
-                    <span className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
-                      {getRealmName(bodyState.realm)}
-                    </span>
+        ))}
+      </div>
+      
+      {/* 标签页内容 */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* 四大属性 */}
+          <div className="bg-gray-800 p-6 rounded-lg">
+            <h3 className="text-xl font-semibold mb-4">四大属性</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {Object.entries(totalAttributes).map(([attr, value]) => (
+                <div key={attr} className="bg-gray-700 p-4 rounded-lg text-center">
+                  <div className="text-2xl mb-2">{getAttributeIcon(attr as keyof BodyAttributes)}</div>
+                  <div className="text-sm text-gray-400 mb-1">
+                    {attr === 'strength' ? '力量' : 
+                     attr === 'constitution' ? '体质' : 
+                     attr === 'agility' ? '敏捷' : 
+                     attr === 'endurance' ? '耐力' :
+                     attr === 'recovery' ? '恢复' : '坚韧'}
                   </div>
-                  <div className="flex justify-between items-center p-3 bg-white/60 rounded-lg">
-                    <span className="text-amber-700 font-medium">重数：</span>
-                    <span className="text-xl font-semibold text-amber-800">第{bodyState.realm + 1}重</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 bg-white/60 rounded-lg">
-                    <span className="text-amber-700 font-medium">经验：</span>
-                    <span className="text-lg font-medium text-amber-800">
-                      {bodyState.experience} / {bodyState.realm * 100 + 50}
-                    </span>
-                  </div>
-                  <div className="w-full bg-amber-200 rounded-full h-4 shadow-inner">
-                    <div 
-                      className="bg-gradient-to-r from-amber-400 via-orange-400 to-red-400 h-4 rounded-full transition-all duration-700 shadow-sm"
-                      style={{ width: `${getExpProgress()}%` }}
-                    ></div>
-                  </div>
-                  <div className="text-center text-sm text-amber-600 font-medium">
-                    {Math.round(getExpProgress())}% 完成
+                  <div className="text-xl font-bold text-blue-400">{value}</div>
+                  <div className="text-xs text-gray-500">
+                    基础: {state.attributes[attr as keyof BodyAttributes]}
                   </div>
                 </div>
-              </div>
-
-              {/* 修炼控制 */}
-              <div className="bg-gradient-to-br from-orange-50 to-red-50 p-8 rounded-2xl border border-orange-200 shadow-lg">
-                <h3 className="text-2xl font-bold text-orange-800 mb-6 flex items-center">
-                  ⚡ 修炼控制
-                </h3>
-                <div className="space-y-6">
-                  <div className="flex gap-4">
-                    <button
-                      onClick={bodyCultivate}
-                      className="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all duration-300 transform hover:scale-105 shadow-lg font-semibold"
-                    >
-                      🧘 修炼一次
-                    </button>
-                    <button
-                      onClick={isAutoBodyCultivating ? stopAutoBodyCultivation : startAutoBodyCultivation}
-                      className={`px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 shadow-lg ${
-                        isAutoBodyCultivating
-                          ? 'bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 shadow-red-200'
-                          : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-green-200'
-                      }`}
-                    >
-                      {isAutoBodyCultivating ? '⏹️ 停止自动修炼' : '▶️ 开始自动修炼'}
-                    </button>
-                  </div>
-                  
-                  <button
-                    onClick={handleBreakthrough}
-                    disabled={!canBreakthrough()}
-                    className={`w-full py-4 px-6 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-xl ${
-                      canBreakthrough()
-                        ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white hover:from-purple-600 hover:to-purple-700 shadow-purple-200'
-                        : 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-gray-200'
-                    }`}
-                  >
-                    ⚡ 尝试突破 (消耗 {bodyState.realm * 10 + 20} 体修丹 + {bodyState.realm * 5 + 10} 炼体材料)
-                  </button>
-                  
-                  {!canBreakthrough() && (
-                    <div className="text-center text-sm text-orange-600 bg-orange-100 p-3 rounded-lg">
-                      💡 需要达到 {bodyState.realm * 100 + 50} 经验和足够的资源才能突破
-                    </div>
-                  )}
-                </div>
-              </div>
+              ))}
+            </div>
           </div>
-
-          {/* 激活的体修功法 */}
-          {activeBodyTechniques.length > 0 && (
-            <div className="bg-white p-4 rounded-lg border border-amber-200">
-              <h3 className="text-lg font-semibold text-amber-800 mb-3">激活的体修功法</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {activeBodyTechniques.map((technique) => (
-                  <div key={technique.id} className="bg-amber-50 p-3 rounded border">
-                    <div className="font-medium text-amber-800">{technique.name}</div>
-                    <div className="text-sm text-amber-600 mt-1">{technique.description}</div>
-                    <div className="text-xs text-amber-500 mt-2">
-                      修炼加成: +{Math.round((technique.cultivationBoost - 1) * 100)}%
+          
+          {/* 资源状态 */}
+          <div className="bg-gray-800 p-6 rounded-lg">
+            <h3 className="text-xl font-semibold mb-4">修炼资源</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {Object.entries(resources).map(([resource, amount]) => (
+                <div key={resource} className="bg-gray-700 p-4 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <span className="text-xl mr-2">
+                        {getResourceIcon(resource as BodyCultivationResource)}
+                      </span>
+                      <span className="text-sm">
+                        {getResourceName(resource as BodyCultivationResource)}
+                      </span>
                     </div>
+                    <span className="text-lg font-bold text-green-400">{amount}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          {/* 激活的功法 */}
+          {activeTechniques.length > 0 && (
+            <div className="bg-gray-800 p-6 rounded-lg">
+              <h3 className="text-xl font-semibold mb-4">激活功法</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {activeTechniques.map(technique => (
+                  <div key={technique.id} className="bg-gray-700 p-4 rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold">{technique.name}</h4>
+                      <span className="text-xs bg-green-600 px-2 py-1 rounded">激活中</span>
+                    </div>
+                    <p className="text-sm text-gray-400 mb-2">{technique.description}</p>
+                    {technique.attributeBonus && (
+                      <div className="text-xs text-green-400">
+                        属性加成: {Object.entries(technique.attributeBonus)
+                          .filter(([_, value]) => value > 0)
+                          .map(([attr, value]) => `${attr === 'strength' ? '力量' : 
+                                                    attr === 'constitution' ? '体质' : 
+                                                    attr === 'agility' ? '敏捷' : '耐力'} +${value}`)
+                          .join(', ')}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -232,313 +372,251 @@ const BodyCultivationInterface: React.FC = () => {
           )}
         </div>
       )}
-
-      {/* 体修功法标签页 */}
-      {activeTab === 'techniques' && (
-        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 shadow-2xl border border-white/30">
-          <div className="space-y-8">
-            {/* 已学功法 */}
-            {playerBodyTechniques.length > 0 && (
-              <div className="bg-gradient-to-br from-purple-50 to-indigo-50 p-8 rounded-2xl border border-purple-200 shadow-lg">
-                <h3 className="text-2xl font-bold text-purple-800 mb-6 flex items-center">
-                  📜 已学功法
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {playerBodyTechniques.map((technique) => {
-                    const isActive = activeBodyTechniques.some(t => t.id === technique.id)
-                    return (
-                      <div key={technique.id} className="bg-white/70 backdrop-blur-sm border border-purple-200 p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
-                        <div className="flex justify-between items-start mb-4">
-                          <div className="text-xl font-bold text-purple-800">{technique.name}</div>
-                          <span className={`px-3 py-1 text-sm font-medium rounded-full ${
-                            isActive ? 'bg-green-100 text-green-800 border border-green-300' : 'bg-gray-100 text-gray-600 border border-gray-300'
-                          }`}>
-                            {isActive ? '✅ 已激活' : '⭕ 未激活'}
-                          </span>
-                        </div>
-                        <div className="text-sm text-purple-600 mb-4 bg-purple-50 p-3 rounded-lg">{technique.description}</div>
-                        <div className="flex gap-3">
-                          <button
-                            onClick={() => practiceBodyTechnique(technique.id)}
-                            disabled={resources.bodyTempering < 3}
-                            className={`flex-1 py-2 px-4 text-sm font-semibold rounded-xl transition-all duration-300 transform hover:scale-105 ${
-                              resources.bodyTempering >= 3
-                                ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-lg shadow-blue-200'
-                                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                            }`}
-                          >
-                            练习 (3炼体材料)
-                          </button>
-                          {isActive ? (
-                            <button
-                              onClick={() => deactivateBodyTechnique(technique.id)}
-                              className="flex-1 py-2 px-4 text-sm font-semibold rounded-xl transition-all duration-300 transform hover:scale-105 bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-200"
-                            >
-                              取消激活
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => activateBodyTechnique(technique.id)}
-                              disabled={activeBodyTechniques.length >= 2}
-                              className={`flex-1 py-2 px-4 text-sm font-semibold rounded-xl transition-all duration-300 transform hover:scale-105 ${
-                                activeBodyTechniques.length < 2
-                                  ? 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-lg shadow-green-200'
-                                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                              }`}
-                            >
-                              激活功法
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* 可学功法 */}
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-8 rounded-2xl border border-amber-200 shadow-lg">
-              <h3 className="text-2xl font-bold text-amber-800 mb-6 flex items-center">
-                📚 可学功法
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {availableBodyTechniques
-                  .filter(technique => !bodyState.learnedTechniques.includes(technique.id))
-                  .map((technique) => {
-                    const canLearn = bodyState.realm >= technique.requiredRealm && 
-                                     resources.bodyMedicines >= technique.cost
-                    return (
-                      <div key={technique.id} className="bg-white/70 backdrop-blur-sm border border-amber-200 p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
-                        <div className="text-xl font-bold text-amber-800 mb-3">{technique.name}</div>
-                        <div className="text-sm text-amber-600 mb-4 bg-amber-50 p-3 rounded-lg">{technique.description}</div>
-                        <div className="text-sm text-amber-500 mb-4 p-3 bg-gradient-to-r from-amber-100 to-orange-100 rounded-lg border border-amber-200">
-                          <div className="flex items-center mb-2">
-                            <span className="text-lg mr-2">🎯</span>
-                            需求境界: {getRealmName(technique.requiredRealm)}
-                          </div>
-                          <div className="flex items-center">
-                            <span className="text-lg mr-2">💊</span>
-                            消耗: {technique.cost} 体修丹
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => learnBodyTechnique(technique.id)}
-                          disabled={!canLearn}
-                          className={`w-full py-3 px-6 text-sm font-semibold rounded-xl transition-all duration-300 transform hover:scale-105 ${
-                            canLearn
-                              ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-lg shadow-amber-200'
-                              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                          }`}
-                        >
-                          {canLearn ? '学习功法' : '条件不足'}
-                        </button>
-                      </div>
-                    )
-                  })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 属性训练标签页 */}
+      
       {activeTab === 'training' && (
         <div className="space-y-6">
-          {/* 当前属性 */}
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-8 rounded-2xl border border-blue-200 shadow-lg">
-            <h3 className="text-2xl font-bold text-blue-800 mb-6 flex items-center">
-              💪 肉身属性
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div className="text-center p-6 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl shadow-lg transform hover:scale-105 transition-all duration-300">
-                <div className="text-4xl mb-3">💪</div>
-                <div className="text-lg font-bold text-red-700 bg-white/60 px-4 py-2 rounded-full mb-3">力量</div>
-                <div className="text-4xl font-bold text-red-600 mb-4">
-                  {bodyState.attributes.strength}
-                  {attributeBonus.strength > 0 && (
-                    <span className="text-green-600"> (+{attributeBonus.strength})</span>
-                  )}
-                </div>
-                <button
-                  onClick={() => trainBodyAttribute('strength')}
-                  disabled={resources.strengthOres < 5 || resources.bodyTempering < 2}
-                  className={`px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    resources.strengthOres >= 5 && resources.bodyTempering >= 2
-                      ? 'bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 shadow-lg'
-                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  训练 (5力量矿+2炼体材料)
-                </button>
+          {/* 基础修炼 */}
+          <div className="bg-gray-800 p-6 rounded-lg">
+            <h3 className="text-xl font-semibold mb-4">基础修炼</h3>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-gray-400">消耗炼体材料进行基础修炼，提升境界经验</p>
+                <p className="text-sm text-gray-500">当前效率: {(efficiency * 100).toFixed(0)}%</p>
               </div>
-              
-              <div className="text-center p-6 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl shadow-lg transform hover:scale-105 transition-all duration-300">
-                <div className="text-4xl mb-3">🛡️</div>
-                <div className="text-lg font-bold text-blue-700 bg-white/60 px-4 py-2 rounded-full mb-3">体质</div>
-                <div className="text-4xl font-bold text-blue-600 mb-4">
-                  {bodyState.attributes.constitution}
-                  {attributeBonus.constitution > 0 && (
-                    <span className="text-green-600"> (+{attributeBonus.constitution})</span>
-                  )}
-                </div>
-                <button
-                  onClick={() => trainBodyAttribute('constitution')}
-                  disabled={resources.constitutionHerbs < 5 || resources.bodyTempering < 2}
-                  className={`px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    resources.constitutionHerbs >= 5 && resources.bodyTempering >= 2
-                      ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 shadow-lg'
-                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  训练 (5体质草+2炼体材料)
-                </button>
-              </div>
-              
-              <div className="text-center p-6 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-2xl shadow-lg transform hover:scale-105 transition-all duration-300">
-                <div className="text-4xl mb-3">⚡</div>
-                <div className="text-lg font-bold text-yellow-700 bg-white/60 px-4 py-2 rounded-full mb-3">敏捷</div>
-                <div className="text-4xl font-bold text-yellow-600 mb-4">
-                  {bodyState.attributes.agility}
-                  {attributeBonus.agility > 0 && (
-                    <span className="text-green-600"> (+{attributeBonus.agility})</span>
-                  )}
-                </div>
-                <button
-                  onClick={() => trainBodyAttribute('agility')}
-                  disabled={resources.agilityElixirs < 5 || resources.bodyTempering < 2}
-                  className={`px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    resources.agilityElixirs >= 5 && resources.bodyTempering >= 2
-                      ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-white hover:from-yellow-600 hover:to-yellow-700 shadow-lg'
-                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  训练 (5敏捷药+2炼体材料)
-                </button>
-              </div>
-              
-              <div className="text-center p-6 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl shadow-lg transform hover:scale-105 transition-all duration-300">
-                <div className="text-4xl mb-3">🏃</div>
-                <div className="text-lg font-bold text-green-700 bg-white/60 px-4 py-2 rounded-full mb-3">耐力</div>
-                <div className="text-4xl font-bold text-green-600 mb-4">
-                  {bodyState.attributes.endurance}
-                  {attributeBonus.endurance > 0 && (
-                    <span className="text-green-600"> (+{attributeBonus.endurance})</span>
-                  )}
-                </div>
-                <button
-                  onClick={() => trainBodyAttribute('endurance')}
-                  disabled={resources.enduranceStones < 5 || resources.bodyTempering < 2}
-                  className={`px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-300 ${
-                    resources.enduranceStones >= 5 && resources.bodyTempering >= 2
-                      ? 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 shadow-lg'
-                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  训练 (5耐力石+2炼体材料)
-                </button>
-              </div>
+              <button
+                onClick={handleTrain}
+                disabled={getResourceCount(BodyCultivationResource.BodyTempering) < 1}
+                className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg font-semibold transition-colors"
+              >
+                修炼 (消耗炼体材料 x1)
+              </button>
             </div>
           </div>
-
-          {/* 训练说明 */}
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-8 rounded-2xl border border-amber-200 shadow-lg">
-            <h4 className="text-2xl font-bold text-amber-800 mb-6 flex items-center">
-              <span className="text-3xl mr-4">📚</span>
-              训练说明
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-amber-700">
-              <div className="flex items-start p-4 bg-white/60 rounded-xl shadow-md">
-                <span className="text-2xl mr-4 mt-1">💪</span>
-                <div>
-                  <div className="font-semibold mb-1">力量训练</div>
-                  <div>影响物理攻击力和负重能力，训练需消耗力量矿和炼体材料</div>
-                </div>
-              </div>
-              <div className="flex items-start p-4 bg-white/60 rounded-xl shadow-md">
-                <span className="text-2xl mr-4 mt-1">🛡️</span>
-                <div>
-                  <div className="font-semibold mb-1">体质训练</div>
-                  <div>影响生命值和抗性，训练需消耗体质草和炼体材料</div>
-                </div>
-              </div>
-              <div className="flex items-start p-4 bg-white/60 rounded-xl shadow-md">
-                <span className="text-2xl mr-4 mt-1">⚡</span>
-                <div>
-                  <div className="font-semibold mb-1">敏捷训练</div>
-                  <div>影响速度和闪避能力，训练需消耗敏捷药和炼体材料</div>
-                </div>
-              </div>
-              <div className="flex items-start p-4 bg-white/60 rounded-xl shadow-md">
-                <span className="text-2xl mr-4 mt-1">🏃</span>
-                <div>
-                  <div className="font-semibold mb-1">耐力训练</div>
-                  <div>影响持续战斗能力和恢复速度，训练需消耗耐力石和炼体材料</div>
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 p-4 bg-gradient-to-r from-amber-100 to-orange-100 rounded-xl border border-amber-300">
-              <div className="text-amber-800 space-y-2">
-                <p className="flex items-center"><span className="text-lg mr-2">🎯</span>每次训练随机提升1-3点属性，消耗对应的专门资源</p>
-                <p className="flex items-center"><span className="text-lg mr-2">📜</span>体修功法可以提供额外的属性加成</p>
-                <p className="flex items-center"><span className="text-lg mr-2">💊</span>学习功法需消耗体修丹，练习功法需消耗炼体材料</p>
-                <p className="flex items-center"><span className="text-lg mr-2">⚡</span>境界突破需消耗体修丹和炼体材料，消耗量随境界提升</p>
-              </div>
+          
+          {/* 属性专项训练 */}
+          <div className="bg-gray-800 p-6 rounded-lg">
+            <h3 className="text-xl font-semibold mb-4">属性专项训练</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {Object.entries(state.attributes).map(([attr, value]) => {
+                const cost = getTrainingCost(attr as keyof BodyAttributes)
+                const canAfford = Object.entries(cost).every(([resource, amount]) => 
+                  getResourceCount(resource as BodyCultivationResource) >= amount
+                )
+                
+                return (
+                  <div key={attr} className="bg-gray-700 p-4 rounded-lg">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center">
+                        <span className="text-xl mr-2">{getAttributeIcon(attr as keyof BodyAttributes)}</span>
+                        <div>
+                          <h4 className="font-semibold">
+                            {attr === 'strength' ? '力量训练' : 
+                             attr === 'constitution' ? '体质训练' : 
+                             attr === 'agility' ? '敏捷训练' : '耐力训练'}
+                          </h4>
+                          <p className="text-sm text-gray-400">当前: {value}</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleAttributeTraining(attr as keyof BodyAttributes)}
+                        disabled={!canAfford}
+                        className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded font-semibold transition-colors"
+                      >
+                        训练
+                      </button>
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      消耗: {Object.entries(cost).map(([resource, amount]) => 
+                        `${getResourceName(resource as BodyCultivationResource)} x${amount}`
+                      ).join(', ')}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
+          
+          {/* 境界突破 */}
+          {canBreakthrough() && (
+            <div className="bg-gray-800 p-6 rounded-lg border-2 border-yellow-500">
+              <h3 className="text-xl font-semibold mb-4 text-yellow-400">境界突破</h3>
+              <p className="text-gray-400 mb-4">恭喜！您已满足突破条件，可以尝试突破到下一境界。</p>
+              <div className="mb-4">
+                <h4 className="font-semibold mb-2">突破需求:</h4>
+                <div className="text-sm text-gray-400">
+                  {(() => {
+                    const requirements = getBreakthroughRequirements()
+                    return (
+                      <div className="space-y-1">
+                        <div>经验: {requirements.experienceRequired}</div>
+                        <div>资源: {Object.entries(requirements.resourcesRequired).map(([resource, amount]) => 
+                          `${getResourceName(resource as BodyCultivationResource)} x${amount}`
+                        ).join(', ')}</div>
+                        <div>属性: {Object.entries(requirements.attributeRequirements).map(([attr, required]) => 
+                          `${attr === 'strength' ? '力量' : 
+                           attr === 'constitution' ? '体质' : 
+                           attr === 'agility' ? '敏捷' : '耐力'} ≥${required}`
+                        ).join(', ')}</div>
+                      </div>
+                    )
+                  })()
+                  }
+                </div>
+              </div>
+              <button
+                onClick={handleBreakthrough}
+                className="px-6 py-3 bg-yellow-600 hover:bg-yellow-700 rounded-lg font-semibold transition-colors"
+              >
+                尝试突破
+              </button>
+            </div>
+          )}
         </div>
       )}
-
-      {/* 成就系统标签页 */}
-      {activeTab === 'achievements' && (
-        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 shadow-2xl border border-white/30">
-          <div className="space-y-8">
-            {/* 已获得成就 */}
-            <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-8 rounded-2xl border border-green-200 shadow-lg">
-              <h3 className="text-2xl font-bold text-green-800 mb-6 flex items-center">
-                🏆 已获得成就
-              </h3>
-              {bodyState.achievements && bodyState.achievements.length === 0 ? (
-                <div className="text-center py-12">
-                  <div className="text-6xl mb-4">🏆</div>
-                  <p className="text-gray-500 text-lg">暂无已获得成就</p>
-                  <p className="text-gray-400 text-sm mt-2">努力修炼来解锁成就</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {bodyState.achievements && bodyState.achievements.map((achievement) => (
-                    <div key={achievement.id} className="bg-white/70 backdrop-blur-sm border border-green-200 p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
-                      <div className="flex items-center mb-4">
-                        <div className="text-4xl mr-4 bg-gradient-to-br from-green-100 to-emerald-100 p-3 rounded-full border border-green-200">
-                          {achievement.icon}
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="text-xl font-bold text-green-800">{achievement.name}</h4>
-                          <p className="text-sm text-green-600 mt-1">{achievement.description}</p>
-                        </div>
-                      </div>
-                      <div className="bg-gradient-to-r from-green-100 to-emerald-100 p-3 rounded-lg border border-green-200">
-                        <div className="text-sm text-green-700 flex items-center">
-                          <span className="text-lg mr-2">⏰</span>
-                          获得时间: {achievement.unlockedAt ? new Date(achievement.unlockedAt).toLocaleString() : '未知'}
+      
+      {activeTab === 'techniques' && (
+        <div className="space-y-6">
+          {/* 已学功法 */}
+          {learnedTechniques.length > 0 && (
+            <div className="bg-gray-800 p-6 rounded-lg">
+              <h3 className="text-xl font-semibold mb-4">已学功法</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {learnedTechniques.map(technique => {
+                  const isActive = activeTechniques.some(t => t.id === technique.id)
+                  return (
+                    <div key={technique.id} className="bg-gray-700 p-4 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-semibold">{technique.name}</h4>
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={() => handleToggleTechnique(technique.id)}
+                            className={`px-3 py-1 rounded text-sm font-semibold transition-colors ${
+                              isActive 
+                                ? 'bg-red-600 hover:bg-red-700 text-white' 
+                                : 'bg-green-600 hover:bg-green-700 text-white'
+                            }`}
+                          >
+                            {isActive ? '取消激活' : '激活'}
+                          </button>
+                          <button
+                            onClick={() => practiceTechnique(technique.id)}
+                            className="px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded text-sm font-semibold transition-colors"
+                          >
+                            修炼
+                          </button>
                         </div>
                       </div>
+                      <p className="text-sm text-gray-400 mb-2">{technique.description}</p>
+                      {technique.attributeBonus && (
+                        <div className="text-xs text-green-400 mb-2">
+                          属性加成: {Object.entries(technique.attributeBonus)
+                            .filter(([_, value]) => value > 0)
+                            .map(([attr, value]) => `${attr === 'strength' ? '力量' : 
+                                                      attr === 'constitution' ? '体质' : 
+                                                      attr === 'agility' ? '敏捷' : '耐力'} +${value}`)
+                            .join(', ')}
+                        </div>
+                      )}
+                      {isActive && (
+                        <span className="inline-block text-xs bg-green-600 px-2 py-1 rounded">激活中</span>
+                      )}
                     </div>
-                  ))}
-                </div>
-              )}
+                  )
+                })}
+              </div>
+            </div>
+          )}
+          
+          {/* 可学功法 */}
+          <div className="bg-gray-800 p-6 rounded-lg">
+            <h3 className="text-xl font-semibold mb-4">可学功法</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {availableTechniques
+                .filter(technique => !learnedTechniques.some(learned => learned.id === technique.id))
+                .map(technique => {
+                  const canLearn = state.realm >= technique.requiredRealm &&
+                    Object.entries(technique.requiredResources).every(([resource, amount]) =>
+                      getResourceCount(resource as BodyCultivationResource) >= (amount as number)
+                    )
+                  
+                  return (
+                    <div key={technique.id} className="bg-gray-700 p-4 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-semibold">{technique.name}</h4>
+                        <button
+                          onClick={() => handleLearnTechnique(technique.id)}
+                          disabled={!canLearn}
+                          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded font-semibold transition-colors"
+                        >
+                          学习
+                        </button>
+                      </div>
+                      <p className="text-sm text-gray-400 mb-2">{technique.description}</p>
+                      <div className="text-xs text-gray-500 mb-2">
+                        需求境界: {technique.requiredRealm >= state.realm ? 
+                          <span className="text-red-400">境界不足</span> : 
+                          <span className="text-green-400">✓</span>
+                        }
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        消耗: {Object.entries(technique.requiredResources).map(([resource, amount]) => {
+                          const hasEnough = getResourceCount(resource as BodyCultivationResource) >= (amount as number)
+                          return (
+                            <span key={resource} className={hasEnough ? 'text-green-400' : 'text-red-400'}>
+                              {getResourceName(resource as BodyCultivationResource)} x{amount}
+                            </span>
+                          )
+                        }).reduce((prev, curr, index) => index === 0 ? [curr] : [...prev, ', ', curr], [] as React.ReactNode[])}
+                      </div>
+                      {technique.attributeBonus && (
+                        <div className="text-xs text-blue-400 mt-2">
+                          属性加成: {Object.entries(technique.attributeBonus)
+                            .filter(([_, value]) => value > 0)
+                            .map(([attr, value]) => `${attr === 'strength' ? '力量' : 
+                                                      attr === 'constitution' ? '体质' : 
+                                                      attr === 'agility' ? '敏捷' : '耐力'} +${value}`)
+                            .join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
             </div>
           </div>
         </div>
       )}
       
-      {/* 平衡机制标签页 */}
-        {activeTab === 'balance' && (
-          <div className="bg-white/90 backdrop-blur-md rounded-2xl p-8 shadow-2xl border border-white/30">
-            <BalanceInterface />
+      {activeTab === 'achievements' && (
+        <div className="space-y-6">
+          <div className="bg-gray-800 p-6 rounded-lg">
+            <h3 className="text-xl font-semibold mb-4">体修成就</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {unlockedAchievements.map(achievement => (
+                <div key={achievement.id} className="bg-gray-700 p-4 rounded-lg border-l-4 border-yellow-500">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold text-yellow-400">{achievement.name}</h4>
+                    <span className="text-2xl">🏆</span>
+                  </div>
+                  <p className="text-sm text-gray-400 mb-2">{achievement.description}</p>
+                  <div className="text-xs text-green-400">
+                    奖励: {Object.entries(achievement.reward).map(([type, value]) => 
+                       `${type}: +${value}`
+                     ).join(', ')}
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            {unlockedAchievements.length === 0 && (
+              <div className="text-center text-gray-400 py-8">
+                <span className="text-4xl mb-4 block">🏆</span>
+                <p>暂无已解锁的成就</p>
+                <p className="text-sm mt-2">通过修炼和突破来解锁更多成就！</p>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

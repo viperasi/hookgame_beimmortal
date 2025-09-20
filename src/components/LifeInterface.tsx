@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { useGameStore } from '../store/gameStore'
 import { LifeRecoveryMethod, LifeSkillType } from '../types/life'
 
@@ -12,7 +12,7 @@ const LifeInterface: React.FC = () => {
     startAutoLifeRecovery,
     stopAutoLifeRecovery,
     naturalLifeRecovery,
-    useHealingItem,
+    useHealingItem: executeHealingItem,
     takeDamage,
     increaseMaxLife,
     learnLifeSkill,
@@ -25,7 +25,6 @@ const LifeInterface: React.FC = () => {
   } = useGameStore()
 
   const [activeTab, setActiveTab] = useState<'overview' | 'skills' | 'healing' | 'training'>('overview')
-  const [selectedSkill, setSelectedSkill] = useState<string | null>(null)
 
   const playerLifeSkills = getPlayerLifeSkills()
   const activeLifeSkills = getActiveLifeSkills()
@@ -59,7 +58,7 @@ const LifeInterface: React.FC = () => {
         return '💪'
       case LifeSkillType.Regeneration:
         return '🔄'
-      case LifeSkillType.Protection:
+      case LifeSkillType.Longevity:
         return '🛡️'
       default:
         return '❤️'
@@ -75,8 +74,8 @@ const LifeInterface: React.FC = () => {
         return '🧘'
       case LifeRecoveryMethod.Medicine:
         return '💊'
-      case LifeRecoveryMethod.Cultivation:
-        return '⚡'
+      case LifeRecoveryMethod.Technique:
+        return '🧘'
       default:
         return '❤️'
     }
@@ -301,7 +300,7 @@ const LifeInterface: React.FC = () => {
                           <button
                             onClick={() => practiceLifeSkill(skill.id)}
                             className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600"
-                            disabled={resources.herbs < 1}
+                            disabled={resources.healingHerbs < 1}
                           >
                             修炼 (消耗1草药)
                           </button>
@@ -333,12 +332,12 @@ const LifeInterface: React.FC = () => {
                       <p className="text-sm text-gray-600 mb-3">{skill.description}</p>
                       <div className="flex justify-between items-center">
                         <div className="text-sm text-gray-500">
-                          需求: 等级{skill.requirements.level} | 消耗: {skill.cost.herbs}草药
+                          需求: 修为{skill.requirements.cultivation} | 消耗: {skill.cost.healingHerbs}草药
                         </div>
                         <button
                           onClick={() => learnLifeSkill(skill.id)}
                           className="px-3 py-1 bg-purple-500 text-white rounded text-sm hover:bg-purple-600"
-                          disabled={player.level < skill.requirements.level || resources.herbs < skill.cost.herbs}
+                          disabled={player.cultivation < skill.requirements.cultivation || resources.healingHerbs < skill.cost.healingHerbs}
                         >
                           学习
                         </button>
@@ -357,7 +356,7 @@ const LifeInterface: React.FC = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {availableHealingItems.map((item) => {
-                const canUse = resources.herbs >= item.cost.herbs && player.hp < player.maxHp
+                const canUse = resources.healingHerbs >= item.cost.herbs && player.hp < player.maxHp
                 return (
                   <div key={item.id} className="p-4 border-2 border-gray-200 rounded-lg bg-white">
                     <div className="flex items-center gap-2 mb-2">
@@ -380,7 +379,11 @@ const LifeInterface: React.FC = () => {
                       </div>
                     </div>
                     <button
-                      onClick={() => useHealingItem(item.id)}
+                      onClick={() => {
+                        if (canUse) {
+                          executeHealingItem(item.id)
+                        }
+                      }}
                       className={`w-full py-2 rounded font-medium ${
                         canUse
                           ? 'bg-green-500 text-white hover:bg-green-600'
