@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react'
-import { Search, MapPin, Zap, Heart, Shield, Wind, Sparkles, Target, Timer, Trophy } from 'lucide-react'
-import { useBeastStore } from '../stores/beastStore'
-import { Beast, BeastRarity, BeastElement, CaptureAttempt } from '../types/beast'
-import { BattleEngine } from '../utils/battleEngine'
+import React, { useState } from 'react'
+import { MapPin, Zap, Shield, Wind, Sparkles, Target, Timer, Trophy } from 'lucide-react'
+import { useBeastStore } from '../store/beastStore'
+import { Beast, BeastRarity, BeastElement } from '../types/beast'
 
 // 探索区域配置
 const EXPLORATION_AREAS = [
@@ -316,7 +315,6 @@ const BeastCapture: React.FC = () => {
   const [explorationProgress, setExplorationProgress] = useState(0)
   const [discoveredBeasts, setDiscoveredBeasts] = useState<Beast[]>([])
   const [captureTarget, setCaptureTarget] = useState<Beast | null>(null)
-  const [battleTarget, setBattleTarget] = useState<Beast | null>(null)
   const [showCaptureResult, setShowCaptureResult] = useState<{
     success: boolean
     beast?: Beast
@@ -425,8 +423,7 @@ const BeastCapture: React.FC = () => {
   }
 
   // 处理战斗
-  const handleBattle = (beast: Beast) => {
-    setBattleTarget(beast)
+  const handleBattle = () => {
     // 这里应该跳转到战斗界面，暂时简化处理
     alert('战斗功能将在战斗界面中实现')
   }

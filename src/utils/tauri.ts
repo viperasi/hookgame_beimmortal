@@ -11,7 +11,7 @@ export const isTauri = (): boolean => {
 /**
  * Safe invoke wrapper - now always uses web fallback since we removed Tauri
  */
-export const safeInvoke = async <T = any>(command: string, args?: any): Promise<T> => {
+export const safeInvoke = async <T = unknown>(command: string, args?: Record<string, unknown>): Promise<T> => {
   // Always use web fallback behavior since this is now a pure web app
   console.log(`Web command '${command}' called with args:`, args);
   

@@ -141,7 +141,7 @@ export const useCombatStore = create<CombatStore>((set, get) => ({
       // 计算奖励
       let totalExp = 0
       let totalSpiritStones = 0
-      const droppedItems: any[] = []
+      const droppedItems: { type: string; itemId: string; quantity: number }[] = []
       
       state.enemies.forEach(enemy => {
           // 基础奖励（临时简化）
@@ -218,7 +218,6 @@ export const useCombatStore = create<CombatStore>((set, get) => ({
       achievementStore.updateAchievementProgress('combat_win_100', 1) // 胜利100次
       
       // 检查是否是连胜
-      const gameStore = useGameStore.getState()
       // 这里可以添加连胜逻辑，需要在gameStore中维护连胜计数
       
       // 检查击败的敌人类型

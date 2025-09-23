@@ -7,7 +7,6 @@ import {
   RedemptionTask,
   HeartDemon,
   MoralityTemplate,
-  ReputationType,
   MoralityChoice
 } from '../types/morality';
 import {

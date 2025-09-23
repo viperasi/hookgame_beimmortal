@@ -332,7 +332,7 @@ export interface BeastEvent {
   id: string
   type: 'level_up' | 'skill_learned' | 'evolution' | 'battle_won' | 'breeding_complete'
   beastId: string
-  data: Record<string, any>
+  data: Record<string, unknown>
   timestamp: number
   message: string
 }

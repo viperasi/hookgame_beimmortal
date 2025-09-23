@@ -1,6 +1,6 @@
 import React from 'react';
 import { useMoralityStore } from '../../store/moralityStore';
-import { Heart, Zap, Crown, Shield, AlertTriangle, Star } from 'lucide-react';
+import { Heart, Zap, Crown, AlertTriangle, Star } from 'lucide-react';
 
 const MoralityStatus: React.FC = () => {
   const {

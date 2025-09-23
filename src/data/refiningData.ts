@@ -1,16 +1,14 @@
 // 炼器系统数据配置
 
 import {
-  ArtifactType,
-  ArtifactQuality,
   MaterialCategory,
   MaterialRarity,
-  AttributeType,
   RefiningMaterial,
   Recipe,
   Furnace,
-  FurnaceAbility,
-  AbilityEffect
+  ArtifactType,
+  ArtifactQuality,
+  AttributeType
 } from '../types/refining';
 
 // 炼器材料数据

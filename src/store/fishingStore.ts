@@ -3,13 +3,9 @@ import { persist } from 'zustand/middleware';
 import { 
   FishingState, 
   FishingSpot, 
-  Fish, 
   FishingEquipment, 
-  FishingSkill,
   FishInventory,
-  FishCatch,
-  FishingSession,
-  FishingResult
+  FishCatch
 } from '../types/fishing';
 import { 
   fishingSpots, 
@@ -168,7 +164,6 @@ export const useFishingStore = create<FishingStore>()(persist(
     repairEquipment: (equipmentId: string) => {
       const equipment = get().equipment.find(e => e.id === equipmentId);
       if (equipment && equipment.durability < equipment.maxDurability) {
-        const repairCost = equipment.repairCost;
         // 这里应该检查玩家是否有足够的金币
         set(state => ({
           equipment: state.equipment.map(e => 

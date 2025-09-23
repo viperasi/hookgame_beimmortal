@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { Share2, Copy, Download, Twitter, MessageCircle, Users, Trophy, Star, Award, CheckCircle, X, Camera, Palette, Type, Image as ImageIcon } from 'lucide-react';
-import { useAchievementStore } from '../../store/achievementStore';
+import { Share2, Download, Copy, Trophy, Star, Users, MessageCircle, Twitter, CheckCircle, X, Palette } from 'lucide-react';
+
 import { Achievement, AchievementRarity } from '../../types/achievement';
 
 interface ShareCardProps {

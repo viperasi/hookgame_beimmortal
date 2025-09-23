@@ -1,4 +1,4 @@
-import { Beast, BeastAttributes, TrainingType, BeastTemplate } from '../types/beast'
+import { Beast, BeastAttributes, TrainingType } from '../types/beast'
 
 // AI行为决策系统
 export class AIBehaviorSystem {
@@ -37,7 +37,6 @@ export class AIBehaviorSystem {
     skillId?: string
     reasoning: string
   } {
-    const personality = this.analyzeBeastPersonality(beast)
     const hpRatio = beast.attributes.hp / beast.attributes.maxHp
     const enemyHpRatio = enemy.attributes.hp / enemy.attributes.maxHp
     
@@ -151,7 +150,6 @@ export class AIBehaviorSystem {
     result: string
     attributeChanges?: Partial<BeastAttributes>
   } {
-    const personality = this.analyzeBeastPersonality(beast)
     const hpRatio = beast.attributes.hp / beast.attributes.maxHp
     
     // 自动恢复
@@ -477,7 +475,7 @@ export class IntelligentTrainingSystem {
     })).filter(item => item.gap > 0).sort((a, b) => b.priority - a.priority)
 
     // 为每个需要提升的属性安排训练
-    for (const { attribute, gap } of gaps) {
+    for (const { attribute } of gaps) {
       if (remainingTime <= 0) break
       
       const trainingType = attribute as TrainingType

@@ -77,7 +77,7 @@ interface PlantingStore extends PlantingState {
   checkMaturePlants: () => PlantedCrop[];
   
   // 统计信息
-  getPlantingStats: () => any;
+  getPlantingStats: () => Record<string, unknown>;
 }
 
 export const usePlantingStore = create<PlantingStore>()(
@@ -339,7 +339,7 @@ export const usePlantingStore = create<PlantingStore>()(
             [careType === 'water' ? 'waterLevel' : 
              careType === 'fertilize' ? 'fertilizeLevel' : 
              careType === 'pest_control' ? 'pestResistance' : 'waterLevel']: 
-            Math.min(100, (plant.growthModifiers as any)[careType === 'water' ? 'waterLevel' : 
+            Math.min(100, (plant.growthModifiers as Record<string, number>)[careType === 'water' ? 'waterLevel' : 
                                                         careType === 'fertilize' ? 'fertilizeLevel' : 
                                                         careType === 'pest_control' ? 'pestResistance' : 'waterLevel'] + 20)
           }

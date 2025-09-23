@@ -83,7 +83,6 @@ const RecentAchievement: React.FC<RecentAchievementProps> = ({ achievement }) =>
 
 const AchievementOverview: React.FC = () => {
   const { 
-    playerProgress, 
     getUnlockedAchievements, 
     getTotalAchievements,
     getRecentAchievements,

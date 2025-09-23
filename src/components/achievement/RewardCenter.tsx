@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Gift, Star, Trophy, Award, Target, CheckCircle, Clock, Package, Coins, Gem, Zap, Filter, SortAsc, SortDesc } from 'lucide-react';
+import { Gift, Star, Trophy, CheckCircle, Clock, Package, Coins, Gem, Zap, Filter, SortAsc, SortDesc } from 'lucide-react';
 import { useAchievementStore } from '../../store/achievementStore';
 import { Achievement, AchievementReward, AchievementRarity } from '../../types/achievement';
 
@@ -200,7 +200,7 @@ const RewardCenter: React.FC = () => {
 
     // 排序
     return filtered.sort((a, b) => {
-      let aValue: any, bValue: any;
+      let aValue: string | number, bValue: string | number;
 
       switch (sortBy) {
         case 'rarity': {

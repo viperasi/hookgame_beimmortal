@@ -272,7 +272,7 @@ export interface AchievementDetectionEngine {
   // 事件监听器
   eventListeners: {
     [eventType: string]: {
-      handler: (data: any) => void;
+      handler: (data: Record<string, unknown>) => void;
       achievements: string[]; // 相关成就ID列表
       priority: number;
     };
@@ -281,7 +281,7 @@ export interface AchievementDetectionEngine {
   // 数据收集器
   dataCollectors: {
     [dataType: string]: {
-      collector: (playerId: string) => any;
+      collector: (playerId: string) => Record<string, unknown>;
       updateInterval: number; // 更新间隔（毫秒）
       cacheTimeout: number; // 缓存超时（毫秒）
     };
@@ -290,7 +290,7 @@ export interface AchievementDetectionEngine {
   // 条件检查器
   conditionCheckers: {
     [conditionType: string]: {
-      checker: (condition: AchievementCondition, playerData: any) => boolean;
+      checker: (condition: AchievementCondition, playerData: Record<string, unknown>) => boolean;
       dependencies: string[]; // 依赖的数据类型
     };
   };

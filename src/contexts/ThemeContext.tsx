@@ -1,20 +1,6 @@
-import React, { createContext, useState, useEffect, useContext, ReactNode } from 'react';
-
-// 主题类型
-type ThemeMode = 'light' | 'dark';
-
-// 主题上下文类型
-interface ThemeContextType {
-  themeMode: ThemeMode;
-  toggleTheme: () => void;
-  setThemeMode: (mode: ThemeMode) => void;
-}
-
-// 创建主题上下文
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-
-// 本地存储的主题键
-const THEME_STORAGE_KEY = 'beImmortal_theme';
+import React, { useState, useEffect, ReactNode } from 'react';
+import { ThemeMode, THEME_STORAGE_KEY } from './theme';
+import { ThemeContext } from './ThemeContextDefinition';
 
 // 主题提供者属性
 interface ThemeProviderProps {
@@ -22,7 +8,7 @@ interface ThemeProviderProps {
 }
 
 // 主题提供者组件
-export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
+const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // 从本地存储获取主题设置，默认为深色模式
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
@@ -56,11 +42,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   );
 };
 
-// 自定义钩子，便于获取主题上下文
-export const useTheme = (): ThemeContextType => {
-  const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
-  return context;
-}; 
+ThemeProvider.displayName = 'ThemeProvider';
+
+export { ThemeProvider };

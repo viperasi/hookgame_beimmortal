@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useMoralityStore } from '../../store/moralityStore';
 import { cultivationPaths } from '../../data/moralityData';
 import { CultivationPath as CultivationPathType } from '../../types/morality';
-import { Compass, Star, Zap, Heart, Skull, Balance, Lock, CheckCircle, ArrowRight } from 'lucide-react';
+import { Compass, Star, CheckCircle, Lock, ArrowRight, Heart, Skull, Balance } from 'lucide-react';
 
 const CultivationPath: React.FC = () => {
   const { 
@@ -12,9 +12,10 @@ const CultivationPath: React.FC = () => {
     currentPath, 
     pathProgress, 
     choosePath, 
-    advanceInPath,
-    getMoralityLevel 
+    advanceInPath
   } = useMoralityStore();
+
+
   
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);

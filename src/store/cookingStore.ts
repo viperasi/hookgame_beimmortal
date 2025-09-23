@@ -19,9 +19,7 @@ import {
   cookingSkills,
   defaultCookingStats
 } from '../data/cookingData';
-import { useGameStore } from './gameStore';
-import { useFishingStore } from './fishingStore';
-import { usePlantingStore } from './plantingStore';
+
 
 interface CookingStore extends CookingState {
   // 初始化方法
@@ -524,7 +522,6 @@ export const useCookingStore = create<CookingStore>()(persist(
 
     // 从种植系统获取作物食材
     getCropsFromPlantingInventory: (cropId: string, quantity: number) => {
-      const plantingStore = usePlantingStore.getState();
       const gameStore = useGameStore.getState();
       
       // 检查仓库中是否有足够的作物

@@ -126,7 +126,6 @@ const AchievementCard: React.FC<AchievementCardProps> = ({ achievement, progress
 const AchievementList: React.FC = () => {
   const { 
     achievements, 
-    playerProgress, 
     isAchievementUnlocked,
     getAchievementProgress,
     setSelectedAchievement 
@@ -180,7 +179,7 @@ const AchievementList: React.FC = () => {
 
     // 排序
     return filtered.sort((a, b) => {
-      let aValue: any, bValue: any;
+      let aValue: string | number, bValue: string | number;
 
       switch (sortField) {
         case 'title':

@@ -53,7 +53,7 @@ export interface StatisticsRecord {
   type: string
   value: number | string | object
   timestamp: number
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 }
 
 // 趋势数据接口
@@ -148,7 +148,7 @@ export interface ChartConfig {
   type: ChartType
   title: string
   data: ChartData
-  options?: any
+  options?: Record<string, unknown>
   width?: number
   height?: number
 }
@@ -188,7 +188,7 @@ export interface CollectionRule {
   category: StatisticsCategory
   type: string
   enabled: boolean
-  conditions?: Record<string, any>
+  conditions?: Record<string, unknown>
   transformations?: string[]
 }
 
@@ -224,7 +224,7 @@ export interface UserStatisticsPreferences {
 
 // 缓存条目接口
 export interface CacheEntry {
-  data: any
+  data: unknown
   timestamp: number
   ttl?: number
 }
@@ -274,7 +274,7 @@ export interface DashboardWidget {
     width: number
     height: number
   }
-  config: any
+  config: Record<string, unknown>
   dataSource: string
 }
 

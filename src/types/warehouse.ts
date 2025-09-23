@@ -120,7 +120,7 @@ export interface WarehouseItemInfo {
     timestamp: number
     location?: string
   }
-  data?: any // 额外数据，如装备属性、丹药效果等
+  data?: Record<string, unknown> // 额外数据，如装备属性、丹药效果等
 }
 
 // 向后兼容的别名
@@ -226,7 +226,7 @@ export enum WarehouseOperationType {
 export interface WarehouseOperationResult {
   success: boolean
   message: string
-  data?: any
+  data?: Record<string, unknown>
   affectedItems?: string[]
   newItems?: WarehouseItemInfo[]
   removedItems?: string[]
@@ -236,7 +236,7 @@ export interface WarehouseOperationResult {
 export interface BatchOperationConfig {
   type: WarehouseOperationType
   itemIds: string[]
-  options?: Record<string, any>
+  options?: Record<string, unknown>
   confirmRequired?: boolean
 }
 

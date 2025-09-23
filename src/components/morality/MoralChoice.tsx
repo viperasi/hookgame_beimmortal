@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useMoralityStore } from '../../store/moralityStore';
 import { moralChoices } from '../../data/moralityData';
 import { MoralChoice as MoralChoiceType } from '../../types/morality';
@@ -9,10 +9,13 @@ const MoralChoice: React.FC = () => {
   const [currentChoice, setCurrentChoice] = useState<MoralChoiceType | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [showResult, setShowResult] = useState(false);
-  const [choiceResult, setChoiceResult] = useState<any>(null);
+  const [choiceResult, setChoiceResult] = useState<{
+    message: string;
+    specialEffects?: string[];
+  } | null>(null);
 
   // 获取随机道德选择事件
-  const getRandomChoice = () => {
+  const getRandomChoice = useCallback(() => {
     const availableChoices = moralChoices.filter(
       choice => !choiceHistory.some(history => history.choiceId === choice.id)
     );
@@ -23,21 +26,20 @@ const MoralChoice: React.FC = () => {
     
     const randomIndex = Math.floor(Math.random() * availableChoices.length);
     return availableChoices[randomIndex];
-  };
+  }, [choiceHistory]);
 
   // 初始化时获取一个随机选择
   useEffect(() => {
     if (!currentChoice) {
       setCurrentChoice(getRandomChoice());
     }
-  }, []);
+  }, [currentChoice, choiceHistory, getRandomChoice]);
 
   // 处理选择
   const handleChoice = (optionIndex: number) => {
     if (!currentChoice || showResult) return;
     
     setSelectedOption(optionIndex);
-    const option = currentChoice.options[optionIndex];
     const result = makeChoice(currentChoice.id, optionIndex);
     setChoiceResult(result);
     setShowResult(true);
@@ -52,7 +54,13 @@ const MoralChoice: React.FC = () => {
   };
 
   // 获取选项的颜色样式
-  const getOptionStyle = (option: any, index: number) => {
+  const getOptionStyle = (option: {
+    goodnessChange?: number;
+    evilChange?: number;
+    text: string;
+    karmaChange?: number;
+    reputationChange?: number;
+  }, index: number) => {
     if (!showResult) {
       return 'bg-gray-800/50 hover:bg-gray-700/50 border-gray-600';
     }
@@ -70,7 +78,12 @@ const MoralChoice: React.FC = () => {
   };
 
   // 获取影响图标
-  const getImpactIcon = (option: any) => {
+  const getImpactIcon = (option: {
+    goodnessChange?: number;
+    evilChange?: number;
+    karmaChange?: number;
+    reputationChange?: number;
+  }) => {
     const impacts = [];
     
     if (option.goodnessChange > 0) {

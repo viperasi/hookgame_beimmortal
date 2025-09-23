@@ -1,8 +1,6 @@
 import { 
   AchievementTemplate, 
-  AchievementCategory, 
-  AchievementCondition, 
-  AchievementReward 
+  AchievementCategory
 } from '../types/achievement';
 
 // 成就分类配置

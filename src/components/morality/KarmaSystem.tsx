@@ -2,12 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { useMoralityStore } from '../../store/moralityStore';
 import { karmaEvents } from '../../data/moralityData';
 import { KarmaEvent } from '../../types/morality';
+
+// 定义历史事件类型
+interface KarmaHistoryItem {
+  eventId: string;
+  timestamp: number;
+  event: KarmaEvent;
+}
 import { Zap, Clock, TrendingUp, TrendingDown, Eye, Star, AlertTriangle, Gift } from 'lucide-react';
 
 const KarmaSystem: React.FC = () => {
   const { karma, karmaHistory, triggerKarmaEvent } = useMoralityStore();
   const [activeEvents, setActiveEvents] = useState<KarmaEvent[]>([]);
-  const [recentEvents, setRecentEvents] = useState<any[]>([]);
+  const [recentEvents, setRecentEvents] = useState<KarmaHistoryItem[]>([]);
   const [selectedTab, setSelectedTab] = useState<'active' | 'history' | 'prediction'>('active');
 
   // 检查并触发因果报应事件
@@ -146,7 +153,7 @@ const KarmaSystem: React.FC = () => {
         ].map(({ key, label, icon: Icon }) => (
           <button
             key={key}
-            onClick={() => setSelectedTab(key as any)}
+            onClick={() => setSelectedTab(key as 'active' | 'history' | 'prediction')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-md transition-all duration-200 ${
               selectedTab === key
                 ? 'bg-blue-600 text-white'
@@ -163,7 +170,7 @@ const KarmaSystem: React.FC = () => {
       {selectedTab === 'active' && (
         <div className="space-y-4">
           {activeEvents.length > 0 ? (
-            activeEvents.map((event, index) => (
+            activeEvents.map((event) => (
               <div key={event.id} className="bg-gray-800/50 rounded-lg p-6 border border-gray-700">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
@@ -238,7 +245,7 @@ const KarmaSystem: React.FC = () => {
       {selectedTab === 'history' && (
         <div className="space-y-4">
           {recentEvents.length > 0 ? (
-            recentEvents.map((item, index) => (
+            recentEvents.map((item) => (
               <div key={index} className="bg-gray-800/50 rounded-lg p-4 border border-gray-700">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
@@ -284,7 +291,7 @@ const KarmaSystem: React.FC = () => {
       {/* 未来预测 */}
       {selectedTab === 'prediction' && (
         <div className="space-y-4">
-          {getPredictedEvents().map((event, index) => (
+          {getPredictedEvents().map((event) => (
             <div key={event.id} className="bg-gray-800/50 rounded-lg p-4 border border-gray-700 opacity-75">
               <div className="flex items-start justify-between">
                 <div className="flex-1">

@@ -29,7 +29,7 @@ export class BattleEngine {
       { action: action2, beast: beast2, target: beast1 }
     ])
 
-    const turnResults: any[] = []
+    const turnResults: Record<string, unknown>[] = []
 
     // 执行每个行动
     for (const { action, beast, target } of actions) {
@@ -80,7 +80,7 @@ export class BattleEngine {
   }
 
   // 执行单个行动
-  private executeAction(action: BattleAction, attacker: Beast, target: Beast): any {
+  private executeAction(action: BattleAction, attacker: Beast, target: Beast): Record<string, unknown> {
     switch (action.type) {
       case 'skill':
         return this.executeSkill(action.skillId!, attacker, target)
@@ -94,7 +94,7 @@ export class BattleEngine {
   }
 
   // 执行技能
-  private executeSkill(skillId: string, attacker: Beast, target: Beast): any {
+  private executeSkill(skillId: string, attacker: Beast, target: Beast): Record<string, unknown> {
     const skill = this.skillTemplates.find(s => s.id === skillId)
     if (!skill) {
       throw new Error(`技能不存在: ${skillId}`)
@@ -113,11 +113,11 @@ export class BattleEngine {
     // 消耗MP
     attacker.attributes.mp -= skill.mpCost
 
-    const results: any[] = []
+    const results: Record<string, unknown>[] = []
 
     // 执行技能效果
     for (const effect of skill.effects) {
-      const effectResult = this.applySkillEffect(effect, attacker, target, skill)
+      const effectResult = this.applySkillEffect(effect, attacker, target)
       results.push(effectResult)
     }
 
@@ -131,7 +131,7 @@ export class BattleEngine {
   }
 
   // 应用技能效果
-  private applySkillEffect(effect: BattleEffect, attacker: Beast, target: Beast, skill: SkillTemplate): any {
+  private applySkillEffect(effect: BattleEffect, attacker: Beast, target: Beast): Record<string, unknown> {
     const effectTarget = effect.target === 'self' ? attacker : target
     
     // 检查命中率
@@ -145,7 +145,7 @@ export class BattleEngine {
 
     switch (effect.type) {
       case 'damage':
-        return this.applyDamage(effect.value, attacker, effectTarget, skill)
+        return this.applyDamage(effect.value, attacker, effectTarget)
       case 'heal':
         return this.applyHeal(effect.value, effectTarget)
       case 'buff':
@@ -161,9 +161,9 @@ export class BattleEngine {
   }
 
   // 应用伤害
-  private applyDamage(baseDamage: number, attacker: Beast, target: Beast, skill: SkillTemplate): any {
+  private applyDamage(baseDamage: number, attacker: Beast, target: Beast): Record<string, unknown> {
     // 计算最终伤害
-    const damage = this.calculateDamage(baseDamage, attacker, target, skill)
+    const damage = this.calculateDamage(baseDamage, attacker, target)
     
     // 应用伤害
     target.attributes.hp = Math.max(0, target.attributes.hp - damage)
@@ -179,7 +179,7 @@ export class BattleEngine {
   }
 
   // 计算伤害
-  private calculateDamage(baseDamage: number, attacker: Beast, target: Beast, skill: SkillTemplate): number {
+  private calculateDamage(baseDamage: number, attacker: Beast, target: Beast): number {
     // 基础伤害计算
     const attackPower = attacker.attributes.attack
     const defense = target.attributes.defense
@@ -189,7 +189,7 @@ export class BattleEngine {
     let damage = (baseDamage + attackPower) * (1 + level * 0.1) - defense * 0.5
 
     // 属性克制计算（简化版）
-    const typeMultiplier = this.getTypeMultiplier(skill, target)
+    const typeMultiplier = this.getTypeMultiplier()
     damage *= typeMultiplier
 
     // 暴击计算
@@ -213,14 +213,14 @@ export class BattleEngine {
   }
 
   // 获取属性克制倍率
-  private getTypeMultiplier(skill: SkillTemplate, target: Beast): number {
+  private getTypeMultiplier(): number {
     // 简化的属性克制系统
     // 实际游戏中可以根据技能类型和神兽类型进行更复杂的计算
     return 1.0
   }
 
   // 应用治疗
-  private applyHeal(healAmount: number, target: Beast): any {
+  private applyHeal(healAmount: number, target: Beast): Record<string, unknown> {
     const actualHeal = Math.min(healAmount, target.attributes.maxHp - target.attributes.hp)
     target.attributes.hp += actualHeal
 
@@ -233,7 +233,7 @@ export class BattleEngine {
   }
 
   // 应用增益效果
-  private applyBuff(effect: BattleEffect, target: Beast): any {
+  private applyBuff(effect: BattleEffect, target: Beast): Record<string, unknown> {
     // 简化的增益系统
     return {
       type: 'buff',
@@ -244,7 +244,7 @@ export class BattleEngine {
   }
 
   // 应用减益效果
-  private applyDebuff(effect: BattleEffect, target: Beast): any {
+  private applyDebuff(effect: BattleEffect, target: Beast): Record<string, unknown> {
     // 简化的减益系统
     return {
       type: 'debuff',
@@ -255,7 +255,7 @@ export class BattleEngine {
   }
 
   // 执行道具使用
-  private executeItem(itemId: string, user: Beast): any {
+  private executeItem(itemId: string, user: Beast): Record<string, unknown> {
     // 简化的道具系统
     switch (itemId) {
       case 'health_potion': {
@@ -290,7 +290,7 @@ export class BattleEngine {
   }
 
   // 执行逃跑
-  private executeFlee(beast: Beast): any {
+  private executeFlee(beast: Beast): Record<string, unknown> {
     // 逃跑成功率基于速度
     const fleeRate = Math.min(0.8, beast.attributes.speed / 100)
     const success = Math.random() < fleeRate

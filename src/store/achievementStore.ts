@@ -2,9 +2,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { 
   Achievement, 
-  AchievementTemplate, 
   PlayerAchievementProgress, 
-  AchievementCondition,
   AchievementReward,
   AchievementFilters,
   AchievementSortBy
@@ -50,7 +48,7 @@ interface AchievementState {
   getRecentAchievements: (limit?: number) => Achievement[];
   checkAchievementCompletion: (achievementId: string) => boolean;
   calculatePlayerLevel: () => { level: number; progress: number; nextLevelPoints: number };
-  trackEvent: (eventType: string, eventData: any) => void;
+  trackEvent: (eventType: string, eventData: Record<string, unknown>) => void;
   resetProgress: () => void;
 }
 
@@ -396,7 +394,7 @@ export const useAchievementStore = create<AchievementState>()(devtools(
     },
     
     // 追踪事件
-    trackEvent: (eventType: string, eventData: any) => {
+    trackEvent: (eventType: string, eventData: Record<string, unknown>) => {
       const state = get();
       
       // 根据事件类型更新相关成就进度

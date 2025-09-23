@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react'
-import { useBeastStore } from '../stores/beastStore'
+import React, { useState } from 'react'
+import { useBeastStore } from '../store/beastStore'
 import { Beast as BeastType, BeastFilter, BeastSort } from '../types/beast'
 // 使用原生HTML元素和Tailwind CSS，不需要额外的UI组件库
 import {
@@ -153,11 +153,10 @@ const BeastDetailPanel: React.FC<{
   beast: BeastType | null
   onClose: () => void
 }> = ({ beast, onClose }) => {
-  const { getBeastTemplate, getSkillTemplate } = useBeastStore()
+  const { getSkillTemplate } = useBeastStore()
   
   if (!beast) return null
 
-  const template = getBeastTemplate(beast.templateId)
   const skills = beast.skills.map(skillId => getSkillTemplate(skillId)).filter(Boolean)
 
   return (
@@ -295,7 +294,7 @@ const Beast: React.FC = () => {
   
   const [searchText, setSearchText] = useState('')
   const [filter, setFilter] = useState<BeastFilter>({})
-  const [sort, setSort] = useState<BeastSort>({ field: 'level', direction: 'desc' })
+  const [sort] = useState<BeastSort>({ field: 'level', direction: 'desc' })
   const [showDetailPanel, setShowDetailPanel] = useState(false)
   
   // 模拟用户ID

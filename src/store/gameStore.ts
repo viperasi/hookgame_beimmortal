@@ -1117,7 +1117,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   getWarehouseItems: () => {
     const { warehouseItems, availableEquipments } = get()
     return warehouseItems.map(item => {
-      let itemData: any = null
+      let itemData: Equipment | null = null
       let name = '未知物品'
       let description = ''
       let rarity = 1
@@ -1147,8 +1147,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         icon: '📦',
         rarity: rarity.toString(),
         quantity: item.quantity,
-        type: item.type as any,
-        category: item.type as any,
+        type: item.type as WarehouseCategory,
+        category: item.type as WarehouseCategory,
         maxStack: 999,
         value: 1,
         tradeable: true,
@@ -1264,8 +1264,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       const newWarehouseItem: WarehouseItemDetail = {
         id: `warehouse_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         name: inventoryItem.itemId || '未知物品',
-        type: 'material' as any,
-        category: 'material' as any,
+        type: 'material' as const,
+        category: 'material' as const,
         rarity: 'common',
         quantity: storeQuantity,
         maxStack: 999,
@@ -1276,7 +1276,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         stackable: true,
         sellable: true,
         inventoryItem: inventoryItem,
-        equipment: inventoryItem.type === 'equipment' ? inventoryItem as any : undefined
+        equipment: inventoryItem.type === 'equipment' ? inventoryItem as Equipment : undefined
       }
       
       set({
@@ -1342,8 +1342,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       const newWarehouseItem: WarehouseItemDetail = {
         id: `warehouse_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         name: itemId,
-        type: 'material' as any,
-        category: 'material' as any,
+        type: 'material' as WarehouseCategory,
+        category: 'material' as WarehouseCategory,
         rarity: 'common',
         quantity: quantity,
         maxStack: 999,
@@ -1353,7 +1353,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         consumable: false,
         stackable: true,
         sellable: true,
-        inventoryItem: newInventoryItem as any
+        inventoryItem: newInventoryItem as InventoryItem
       }
       
       set({
@@ -2124,7 +2124,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           ...player.bodyCultivation,
           attributes: {
             ...player.bodyCultivation.attributes,
-            [attribute]: (player.bodyCultivation.attributes as any)[attribute] + attributeGain
+            [attribute]: (player.bodyCultivation.attributes as Record<string, number>)[attribute] + attributeGain
           }
         }
       },
@@ -3193,7 +3193,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 }))
 
 // 初始化炼丹系统
-const initializeAlchemySystem = () => {
+export const initializeAlchemySystem = () => {
   const alchemyStore = useAlchemyStore.getState()
   alchemyStore.initializeRecipes()
   
@@ -3208,7 +3208,7 @@ const initializeAlchemySystem = () => {
 }
 
 // 初始化锻造系统
-const initializeForgingSystem = () => {
+export const initializeForgingSystem = () => {
   const forgingStore = useForgingStore.getState()
   forgingStore.initializeRecipes()
   // 添加初始材料
@@ -3216,6 +3216,6 @@ const initializeForgingSystem = () => {
   forgingStore.addMaterial('coal', 5)
 }
 
-// 在游戏启动时初始化系统
-initializeAlchemySystem()
-initializeForgingSystem()
+// 注意：初始化系统应该在应用启动后手动调用，而不是在模块加载时
+// initializeAlchemySystem()
+// initializeForgingSystem()

@@ -500,7 +500,7 @@ export const getToolById = (id: string): Tool | undefined => {
 };
 
 export const getSkillById = (id: string): Skill | undefined => {
-  return MINING_SKILLS.find(skill => skill.id === skill.id);
+  return MINING_SKILLS.find(skill => skill.id === id);
 };
 
 // 根据稀有度获取颜色

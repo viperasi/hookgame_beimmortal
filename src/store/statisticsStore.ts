@@ -42,7 +42,7 @@ interface StatisticsState {
   collectionRules: CollectionRule[]
   
   // 缓存
-  cache: Map<string, any>
+  cache: Map<string, unknown>
   
   // 加载状态
   loading: boolean
@@ -90,8 +90,8 @@ interface StatisticsActions {
   exportData: (query: StatisticsQuery, format: 'csv' | 'json') => Promise<Blob>
   
   // 缓存管理
-  setCache: (key: string, value: any, ttl?: number) => void
-  getCache: (key: string) => any | null
+  setCache: (key: string, value: unknown, ttl?: number) => void
+  getCache: (key: string) => unknown | null
   clearCache: () => void
   
   // 错误处理
@@ -307,7 +307,7 @@ export const useStatisticsStore = create<StatisticsStore>()(subscribeWithSelecto
     })
     
     // 计算聚合指标
-    const metrics: Record<string, any> = {}
+    const metrics: Record<string, unknown> = {}
     
     for (const [timeKey, timeRecords] of groupedData) {
       const values = timeRecords
@@ -373,7 +373,7 @@ export const useStatisticsStore = create<StatisticsStore>()(subscribeWithSelecto
     const direction = slope > 0.1 ? 'up' : slope < -0.1 ? 'down' : 'stable'
     
     return {
-      direction: direction as any,
+      direction: direction as 'up' | 'down' | 'stable',
       strength: Math.abs(slope),
       confidence: Math.min(n / 10, 1), // 简单的置信度计算
       prediction: [], // 预测功能待实现

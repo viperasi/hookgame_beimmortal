@@ -136,7 +136,7 @@ export interface SkillEffect {
   skillId: string;
   effectType: string;
   effectValue: number;
-  conditions: Record<string, any>;
+  conditions: Record<string, unknown>;
 }
 
 // 环境调节

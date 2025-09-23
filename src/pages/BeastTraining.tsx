@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { useBeastStore } from '../stores/beastStore'
+import { useBeastStore } from "../store/beastStore";
 import { Beast, BeastAttributes, TrainingType, TrainingIntensity } from '../types/beast'
 import { GrowthAlgorithm } from '../utils/growthAlgorithm'
-import { Clock, Zap, Heart, Shield, Sword, Award, Play, Pause, Square, Target, Brain, Timer } from 'lucide-react'
+import { Zap, Heart, Shield, Sword, Award, Play, Pause, Square, Target, Brain } from 'lucide-react'
 
 // 训练类型配置
 const TRAINING_TYPES: { type: TrainingType; name: string; icon: React.ReactNode; description: string; color: string }[] = [
@@ -353,18 +353,29 @@ const TrainingProgressPanel: React.FC<{
 }
 
 // 智能训练计划
+interface TrainingPlan {
+  goal: 'balanced' | 'attack' | 'defense' | 'speed'
+  preference: 'efficiency' | 'safety'
+  timeLimit: number
+  sessions: Array<{
+    type: string
+    intensity: string
+    duration: number
+  }>
+}
+
 const SmartTrainingPlan: React.FC<{
   beast: Beast
-  onApplyPlan: (plan: any) => void
-}> = ({ beast, onApplyPlan }) => {
+  onApplyPlan: (plan: TrainingPlan) => void
+}> = ({ onApplyPlan }) => {
   const [goal, setGoal] = useState<'balanced' | 'attack' | 'defense' | 'speed'>('balanced')
   const [preference, setPreference] = useState<'efficiency' | 'safety'>('efficiency')
   const [timeLimit, setTimeLimit] = useState(60) // 分钟
-  const [generatedPlan, setGeneratedPlan] = useState<any>(null)
+  const [generatedPlan, setGeneratedPlan] = useState<TrainingPlan | null>(null)
 
   const generatePlan = () => {
     // 这里可以实现智能训练计划生成算法
-    const plan = {
+    const plan: TrainingPlan = {
       goal,
       preference,
       timeLimit,
@@ -409,7 +420,7 @@ const SmartTrainingPlan: React.FC<{
             ].map(option => (
               <button
                 key={option.value}
-                onClick={() => setGoal(option.value as any)}
+                onClick={() => setGoal(option.value as 'balanced' | 'attack' | 'defense' | 'speed')}
                 className={`py-2 px-3 rounded-lg text-sm font-medium transition-colors ${
                   goal === option.value
                     ? 'bg-purple-500 text-white'
@@ -480,7 +491,7 @@ const SmartTrainingPlan: React.FC<{
           <div className="bg-gray-50 rounded-lg p-4">
             <h5 className="font-medium mb-3">推荐训练计划</h5>
             <div className="space-y-2">
-              {generatedPlan.sessions.map((session: any, index: number) => (
+              {generatedPlan.sessions.map((session, index: number) => (
                 <div key={index} className="flex justify-between items-center bg-white rounded p-2">
                   <span className="text-sm">
                     {TRAINING_TYPES.find(t => t.type === session.type)?.name}
@@ -600,7 +611,7 @@ const BeastTraining: React.FC = () => {
     }
   }
 
-  const applyTrainingPlan = (plan: any) => {
+  const applyTrainingPlan = () => {
     // 这里可以实现自动执行训练计划的逻辑
     alert('训练计划功能将在后续版本中实现')
   }

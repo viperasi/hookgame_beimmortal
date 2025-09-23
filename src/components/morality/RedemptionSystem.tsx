@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useMoralityStore } from '../../store/moralityStore';
 import { redemptionQuests } from '../../data/moralityData';
 import { RedemptionQuest } from '../../types/morality';
-import { Heart, RefreshCw, Flame, Shield, Clock, CheckCircle, XCircle, Star, Gift, AlertTriangle, Sparkles } from 'lucide-react';
+import { Heart, RefreshCw, Flame, CheckCircle, XCircle, Star, Gift, AlertTriangle, Sparkles } from 'lucide-react';
 
 const RedemptionSystem: React.FC = () => {
   const { 
@@ -16,7 +16,7 @@ const RedemptionSystem: React.FC = () => {
     updateEvil,
     updateKarma,
     removeInnerDemon,
-    getMoralityLevel 
+ 
   } = useMoralityStore();
   
   const [selectedQuest, setSelectedQuest] = useState<RedemptionQuest | null>(null);

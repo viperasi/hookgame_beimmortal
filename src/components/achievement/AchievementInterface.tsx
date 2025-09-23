@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Trophy, Award, Target, Gift, BarChart3, Share2, Search, Filter, SortAsc } from 'lucide-react';
-import { useAchievementStore, useAchievementSelectors, useAchievementActions } from '../../store/achievementStore';
+import { Trophy, Award, Gift, BarChart3, Share2, Search, Filter } from 'lucide-react';
+import { useAchievementSelectors, useAchievementActions } from '../../store/achievementStore';
 import { achievementCategories } from '../../data/achievementData';
 import AchievementOverview from './AchievementOverview';
 import AchievementList from './AchievementList';
@@ -17,7 +17,6 @@ const AchievementInterface: React.FC = () => {
   const [showFilters, setShowFilters] = useState(false);
   
   const {
-    achievements,
     totalPoints,
     currentLevel,
     completionRate,
@@ -96,7 +95,7 @@ const AchievementInterface: React.FC = () => {
   };
   
   // 处理筛选
-  const handleFilterChange = (newFilters: any) => {
+  const handleFilterChange = (newFilters: Record<string, unknown>) => {
     setFilters(newFilters);
   };
   
@@ -256,7 +255,7 @@ const AchievementInterface: React.FC = () => {
                 <div>
                   <label className="block text-sm font-medium text-white/70 mb-2">排序</label>
                   <select
-                    onChange={(e) => setSortBy(e.target.value as any)}
+                    onChange={(e) => setSortBy(e.target.value as 'name' | 'points' | 'difficulty' | 'completion' | 'date')}
                     className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-400"
                   >
                     <option value="name">名称</option>

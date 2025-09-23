@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useMoralityStore } from '../../store/moralityStore';
 import { reputationTypes } from '../../data/moralityData';
 import { ReputationType } from '../../types/morality';
@@ -7,10 +7,7 @@ import { Crown, Users, MapPin, Star, TrendingUp, TrendingDown, Award, Gift, Lock
 const ReputationSystem: React.FC = () => {
   const { 
     reputation, 
-    goodness, 
-    evil, 
-    updateReputation,
-    getMoralityLevel 
+    updateReputation
   } = useMoralityStore();
   
   const [selectedCategory, setSelectedCategory] = useState<string>('all');

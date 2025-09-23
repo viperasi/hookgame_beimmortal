@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Sword, Shield, Zap, Heart, Clock, Target, Award, RotateCcw, Play, Pause, FastForward, Volume2, VolumeX, Settings } from 'lucide-react'
-import { useBeastStore } from '../stores/beastStore'
+import { Sword, Zap, Clock, Target, Award, RotateCcw, Play, Pause, Volume2, VolumeX, Settings } from 'lucide-react'
+import { useBeastStore } from '../store/beastStore'
 import { Beast, BattleAction, BattleResult, Skill } from '../types/beast'
 import { BattleEngine, BattleAI } from '../utils/battleEngine'
 
@@ -25,7 +25,7 @@ interface BattleLogEntry {
   timestamp: number
   type: 'action' | 'damage' | 'heal' | 'status' | 'turn' | 'result'
   message: string
-  data?: any
+  data?: Record<string, unknown>
 }
 
 // 技能按钮组件
@@ -426,7 +426,7 @@ const BattleResultPanel: React.FC<{
 
 // 主战斗页面
 const BeastBattle: React.FC = () => {
-  const { playerBeasts, wildBeasts, updateBeast } = useBeastStore()
+  const { playerBeasts, wildBeasts } = useBeastStore()
   const [selectedPlayerBeast, setSelectedPlayerBeast] = useState<Beast | null>(null)
   const [selectedEnemyBeast, setSelectedEnemyBeast] = useState<Beast | null>(null)
   const [battleMode, setBattleMode] = useState<BattleMode>('pve')
@@ -456,7 +456,7 @@ const BeastBattle: React.FC = () => {
   }, [playerBeasts, wildBeasts, selectedPlayerBeast, selectedEnemyBeast])
 
   // 添加战斗日志
-  const addBattleLog = (type: BattleLogEntry['type'], message: string, data?: any) => {
+  const addBattleLog = (type: BattleLogEntry['type'], message: string, data?: Record<string, unknown>) => {
     const log: BattleLogEntry = {
       id: Date.now().toString() + Math.random(),
       timestamp: Date.now(),

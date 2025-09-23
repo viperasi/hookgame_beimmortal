@@ -1,5 +1,5 @@
 import React from 'react'
-import { SaveGameInterface } from '../components/SaveGameInterface'
+import { SaveGameInterface } from '../components/system/SaveGameInterface'
 import { Link } from 'react-router-dom'
 
 const SavePage: React.FC = () => {
@@ -41,4 +41,4 @@ const SavePage: React.FC = () => {
   )
 }
 
-export default SavePage 
+export default SavePage

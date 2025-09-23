@@ -124,8 +124,8 @@ export const testCraftingProcess = async () => {
 
 // 在浏览器控制台中运行测试
 if (typeof window !== 'undefined') {
-  (window as any).testAlchemySystem = testAlchemySystem;
-  (window as any).testCraftingProcess = testCraftingProcess;
+  (window as Record<string, unknown>).testAlchemySystem = testAlchemySystem;
+  (window as Record<string, unknown>).testCraftingProcess = testCraftingProcess;
   console.log('炼丹系统测试函数已加载到 window 对象');
   console.log('运行 testAlchemySystem() 测试基本功能');
   console.log('运行 testCraftingProcess() 测试炼制流程');

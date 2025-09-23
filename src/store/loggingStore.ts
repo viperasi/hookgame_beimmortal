@@ -3,25 +3,17 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { 
   LoggingState, 
-  ForestArea, 
   Tree, 
-  LoggingTool, 
-  WoodMaterial, 
-  LoggingSkill,
-  LoggingAction,
-  PlayerLoggingData
+  LoggingAction
 } from '../types/logging';
 import { 
   forestAreas, 
   trees, 
   loggingTools, 
-  woodMaterials, 
   loggingSkills,
   defaultPlayerTools,
-  defaultUnlockedAreas,
-  experienceTable
+  defaultUnlockedAreas
 } from '../data/loggingData';
-// 移除不存在的store导入
 import { useGameStore } from './gameStore';
 
 interface LoggingStore extends LoggingState {
@@ -224,9 +216,9 @@ export const useLoggingStore = create<LoggingStore>()(persist(
         activeActions: state.activeActions.filter(a => a.id !== actionId)
       }));
       
-      // 检查技能升级
-      const skillStore = useSkillStore.getState();
-      skillStore.addExperience('logging', experience);
+      // 检查技能升级 - 通过gameStore处理
+      const gameStore = useGameStore.getState();
+      gameStore.gainLifeSkillExperience('woodcutting', experience);
     },
     
     cancelLogging: (actionId: string) => {
@@ -252,11 +244,11 @@ export const useLoggingStore = create<LoggingStore>()(persist(
       const tool = loggingTools.find(t => t.id === toolId);
       if (!tool) return false;
       
-      const inventoryStore = useInventoryStore.getState();
+      const gameStore = useGameStore.getState();
       const repairCost = tool.repairCost;
       
-      if (inventoryStore.getItemQuantity('gold') >= repairCost) {
-        inventoryStore.removeItem('gold', repairCost);
+      if (gameStore.getWarehouseItemQuantity('gold') >= repairCost) {
+        gameStore.removeItemFromWarehouse('gold', repairCost);
         tool.durability = tool.maxDurability;
         return true;
       }
@@ -269,19 +261,19 @@ export const useLoggingStore = create<LoggingStore>()(persist(
       if (!tool || !tool.upgrades || tool.upgrades.length === 0) return false;
       
       const upgrade = tool.upgrades[0]; // 取第一个升级
-      const inventoryStore = useInventoryStore.getState();
+      const gameStore = useGameStore.getState();
       
       // 检查材料和金币
       const hasAllMaterials = upgrade.materials.every(material => 
-        inventoryStore.getItemQuantity(material.id) >= material.quantity
+        gameStore.getWarehouseItemQuantity(material.id) >= material.quantity
       );
       
-      if (hasAllMaterials && inventoryStore.getItemQuantity('gold') >= upgrade.cost) {
+      if (hasAllMaterials && gameStore.getWarehouseItemQuantity('gold') >= upgrade.cost) {
         // 消耗材料和金币
         upgrade.materials.forEach(material => {
-          inventoryStore.removeItem(material.id, material.quantity);
+          gameStore.removeItemFromWarehouse(material.id, material.quantity);
         });
-        inventoryStore.removeItem('gold', upgrade.cost);
+        gameStore.removeItemFromWarehouse('gold', upgrade.cost);
         
         // 应用升级效果
         tool.level = upgrade.level;
@@ -335,8 +327,8 @@ export const useLoggingStore = create<LoggingStore>()(persist(
     },
     
     removeWoodMaterial: (materialId: string, quantity: number): boolean => {
-      const inventoryStore = useInventoryStore.getState();
-      return inventoryStore.removeItem(materialId, quantity);
+      const gameStore = useGameStore.getState();
+      return gameStore.removeItemFromWarehouse(materialId, quantity);
     },
     
     // 数据获取

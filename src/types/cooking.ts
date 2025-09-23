@@ -289,7 +289,7 @@ export interface CookingState {
 // 烹饪事件
 export interface CookingEvent {
   type: 'cooking_started' | 'cooking_completed' | 'cooking_failed' | 'skill_upgraded' | 'recipe_unlocked';
-  data: any;
+  data: Record<string, unknown>;
   timestamp: string;
 }
 

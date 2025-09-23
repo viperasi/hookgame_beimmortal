@@ -4,9 +4,7 @@ import type {
   PlantingSkill,
   PlantingTool,
   PlantingConfig,
-  EnvironmentType,
-  CareType,
-  SkillSpecialization
+  CareType
 } from '../types/planting';
 
 // 种子类型数据
@@ -344,7 +342,7 @@ export const experienceFormulas = {
 // 品质计算公式
 export const qualityCalculation = {
   // 基础品质计算
-  calculateBaseQuality: (crop: any, environment: any) => {
+  calculateBaseQuality: (crop: { health: number; seedTypeId: string }, environment: { humidity: number; temperature: number; spiritualEnergy: number }) => {
     let quality = 1.0;
     
     // 健康度影响
@@ -375,7 +373,7 @@ export const qualityCalculation = {
   },
   
   // 护理加成计算
-  calculateCareBonus: (careRecords: any[]) => {
+  calculateCareBonus: (careRecords: { careType: string; performedAt: number }[]) => {
     let bonus = 0;
     const now = Date.now();
     

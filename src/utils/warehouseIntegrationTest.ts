@@ -84,7 +84,7 @@ export const testCombatRewardIntegration = () => {
   
   // 测试添加到仓库
   mockDrops.forEach(item => {
-    const result = gameStore.addItemToWarehouse(item.type as any, item.itemId, item.quantity)
+    const result = gameStore.addItemToWarehouse(item.type as 'material' | 'equipment' | 'pill', item.itemId, item.quantity)
     console.log(`添加${item.itemId}到仓库:`, result)
   })
   
@@ -108,7 +108,7 @@ export const testShopIntegration = () => {
   
   console.log('模拟购买:', mockPurchase)
   
-  const result = gameStore.addItemToWarehouse(mockPurchase.type as any, mockPurchase.itemId, mockPurchase.quantity)
+  const result = gameStore.addItemToWarehouse(mockPurchase.type as 'equipment', mockPurchase.itemId, mockPurchase.quantity)
   console.log('购买物品添加到仓库:', result)
   
   console.log('商店购买集成测试完成!')

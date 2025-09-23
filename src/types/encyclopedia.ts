@@ -7,7 +7,7 @@ export interface EncyclopediaItem {
   description: string
   categoryId: string
   iconUrl?: string
-  attributes: Record<string, any>
+  attributes: Record<string, unknown>
   tags: string[]
   viewCount: number
   createdAt: number
@@ -44,7 +44,7 @@ export interface SearchHistory {
 export interface SearchResult {
   item: EncyclopediaItem
   score: number
-  matches: any[]
+  matches: Record<string, unknown>[]
 }
 
 // 高级搜索参数接口
@@ -52,7 +52,7 @@ export interface AdvancedSearchParams {
   query?: string
   categoryId?: string
   tags?: string[]
-  attributes?: Record<string, any>
+  attributes?: Record<string, unknown>
   sortBy?: 'title' | 'viewCount' | 'createdAt' | 'updatedAt'
   sortOrder?: 'asc' | 'desc'
   limit?: number
@@ -75,7 +75,7 @@ export interface ValidationResult {
 
 // 缓存条目接口
 export interface CacheEntry {
-  data: any
+  data: Record<string, unknown>
   timestamp: number
 }
 

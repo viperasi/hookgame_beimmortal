@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { BarChart3, PieChart, TrendingUp, Calendar, Target, Trophy, Star, Award, Clock, Zap, Filter, RefreshCw } from 'lucide-react';
+import { BarChart3, PieChart, TrendingUp, Calendar, Target, Trophy, Star, Award, Zap } from 'lucide-react';
 import { useAchievementStore } from '../../store/achievementStore';
-import { Achievement, AchievementCategory, AchievementRarity, AchievementDifficulty } from '../../types/achievement';
+import { AchievementCategory } from '../../types/achievement';
 
 interface StatCardProps {
   title: string;
@@ -157,13 +157,11 @@ type TimeRange = '7d' | '30d' | '90d' | 'all';
 const AchievementStatistics: React.FC = () => {
   const { 
     achievements, 
-    playerProgress, 
-    isAchievementUnlocked,
-    getAchievementProgress 
+    isAchievementUnlocked
   } = useAchievementStore();
 
   const [timeRange, setTimeRange] = useState<TimeRange>('30d');
-  const [selectedCategory, setSelectedCategory] = useState<AchievementCategory | 'all'>('all');
+
 
   // 基础统计数据
   const basicStats = useMemo(() => {

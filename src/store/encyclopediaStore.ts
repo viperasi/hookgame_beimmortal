@@ -4,7 +4,6 @@ import {
   EncyclopediaState,
   EncyclopediaActions,
   EncyclopediaItem,
-  Category,
   UserFavorite,
   SearchHistory,
   SearchResult,
@@ -33,7 +32,7 @@ class EncyclopediaSearchEngine {
     
     const results = this.items.map(item => {
       let score = 0
-      const matches: any[] = []
+      const matches: Array<{ key: string; value: string | string[]; indices: number[][] }> = []
 
       // 标题匹配 (权重: 0.7)
       const titleMatch = this.calculateMatch(item.title.toLowerCase(), searchTerms)
@@ -215,7 +214,7 @@ class RecommendationEngine {
     return score
   }
 
-  private calculateAttributeSimilarity(attr1: Record<string, any>, attr2: Record<string, any>): number {
+  private calculateAttributeSimilarity(attr1: Record<string, unknown>, attr2: Record<string, unknown>): number {
     const keys1 = Object.keys(attr1)
     const keys2 = Object.keys(attr2)
     const commonKeys = keys1.filter(key => keys2.includes(key))
